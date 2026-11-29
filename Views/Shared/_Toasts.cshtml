@@ -1,0 +1,28 @@
+@* Toast notifications driven by TempData["Success"] / ["Error"] / ["Warning"].
+   Auto-dismiss after 5s (see site.js). *@
+
+@{
+    var toasts = new List<(string Type, string Icon, string Title, string Msg)>();
+    if (TempData["Success"] is string s) toasts.Add(("success", "check", "Success", s));
+    if (TempData["Error"] is string e)   toasts.Add(("error", "circle-alert", "Error", e));
+    if (TempData["Warning"] is string w) toasts.Add(("warning", "triangle-alert", "Warning", w));
+}
+
+@if (toasts.Count > 0)
+{
+    <div class="toast-wrap">
+        @foreach (var t in toasts)
+        {
+            <div class="toast t-@t.Type" data-toast>
+                <i data-lucide="@t.Icon"></i>
+                <div>
+                    <div class="t-title">@t.Title</div>
+                    <div class="t-msg">@t.Msg</div>
+                </div>
+                <button type="button" class="t-close" data-toast-close aria-label="Close">
+                    <i data-lucide="x" style="width:14px;height:14px;"></i>
+                </button>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,25 @@
+@model string
+@* Status pill - pass an order/record status string (Pending, Preparing,
+   Completed, Cancelled, Active, Inactive, Ordered, Received). *@
+@{
+    var status = (Model ?? "").ToLowerInvariant();
+    var cls = status switch
+    {
+        "pending" => "st-pending",
+        "preparing" => "st-preparing",
+        "completed" or "received" or "active" => "st-completed",
+        "cancelled" => "st-cancelled",
+        "ordered" => "st-preparing",
+        "inactive" => "st-inactive",
+        _ => "st-inactive"
+    };
+    var icon = status switch
+    {
+        "pending" => "clock",
+        "preparing" or "ordered" => "chef-hat",
+        "completed" or "received" or "active" => "check",
+        "cancelled" => "x",
+        _ => "minus"
+    };
+}
+<span class="pill-status @cls"><i data-lucide="@icon"></i>@Model</span>

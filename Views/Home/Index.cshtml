@@ -1,63 +1,159 @@
-﻿@{
+﻿@model DashboardViewModel
+@{
     ViewData["Title"] = "Dashboard";
+    var maxChart = Model.ChartValues.Count > 0 ? Model.ChartValues.Max() : 0m;
 }
 
-<h1 class="h3 mb-4">Dashboard</h1>
+<!-- ===== Date filter row ===== -->
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div class="pill-group" role="group" aria-label="Date range">
+        @foreach (var r in new[] { "day", "week", "month", "year" })
+        {
+            <a class="pill @(Model.DateRange == r ? "active" : "")"
+               asp-action="Index" asp-route-range="@r">
+                @r.Substring(0, 1).ToUpper() + r.Substring(1)
+            </a>
+        }
+    </div>
+    <div class="flex items-center gap-2 text-sm text-muted2">
+        <i data-lucide="calendar" style="width:15px;height:15px;"></i>
+        <span id="selectedDateLabel">@DateTime.Now.ToString("MMMM d, yyyy")</span>
+    </div>
+</div>
 
-<!-- Summary cards (placeholders - will be wired to real data later) -->
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="stat-label">Total Ingredients</div>
-                <div class="stat-value">—</div>
+<!-- ===== Stat cards ===== -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+    <partial name="_StatCard" model='new StatCardModel("Total Revenue", Model.TotalRevenue.ToString("N0"), "banknote", Dark: true, Sub: "for selected period")' />
+    <partial name="_StatCard" model='new StatCardModel("Total Orders", Model.TotalOrders.ToString("N0"), "receipt")' />
+    <partial name="_StatCard" model='new StatCardModel("Total Ingredients", Model.TotalIngredients.ToString("N0"), "carrot")' />
+    <partial name="_StatCard" model='new StatCardModel("Low Stock Items", Model.LowStockTotal.ToString("N0"), "triangle-alert")' />
+</div>
+
+<!-- ===== Chart + Calendar row ===== -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
+
+    <!-- Order & Revenue Overview (left, 2 cols) -->
+    <div class="card card-pad xl:col-span-2">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <div class="card-title">Order &amp; Revenue Overview</div>
+                <div class="text-xs text-muted2 mt-0.5">Last 6 months · order totals</div>
             </div>
+            <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Reports"
+               class="icon-btn" title="Reports (coming soon)" aria-label="View report">
+                <i data-lucide="arrow-up-right"></i>
+            </a>
         </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="stat-label">Low Stock Items</div>
-                <div class="stat-value">—</div>
+
+        @if (maxChart == 0)
+        {
+            <partial name="_EmptyState" model='new EmptyStateModel("No revenue data yet", "Orders will appear here once placed.", "chart-column")' />
+        }
+        else
+        {
+            <div class="chart-bars">
+                @for (var i = 0; i < Model.ChartLabels.Count; i++)
+                {
+                    var pct = maxChart > 0 ? (double)(Model.ChartValues[i] / maxChart * 100) : 0;
+                    <div class="chart-col">
+                        <span class="chart-amount">@Model.ChartValues[i].ToString("N0")</span>
+                        <div class="chart-bar @(Model.ChartValues[i] == 0 ? "dim" : "")"
+                             style="height:@(Math.Max(pct, 3))%"></div>
+                        <span class="chart-month">@Model.ChartLabels[i]</span>
+                    </div>
+                }
             </div>
+        }
+    </div>
+
+    <!-- Calendar + Inventory health (right, 1 col) -->
+    <div class="flex flex-col gap-4">
+        <div class="card card-pad">
+            <div class="cal-head">
+                <div class="cal-title" id="calTitle">—</div>
+                <div class="cal-nav">
+                    <button class="icon-btn" id="calPrev" aria-label="Previous month"><i data-lucide="chevron-left"></i></button>
+                    <button class="icon-btn" id="calNext" aria-label="Next month"><i data-lucide="chevron-right"></i></button>
+                </div>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
         </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="stat-label">Today's Orders</div>
-                <div class="stat-value">—</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="stat-label">Monthly Revenue</div>
-                <div class="stat-value">—</div>
-            </div>
+
+        <!-- Inventory health / upcoming expiry panel -->
+        <div class="card card-pad">
+            <div class="card-title mb-3">Inventory Health</div>
+            @if (Model.LowStockPreview.Count == 0)
+            {
+                <div class="text-sm text-muted2">All stock levels are healthy.</div>
+            }
+            else
+            {
+                <ul class="space-y-2.5">
+                    @foreach (var item in Model.LowStockPreview)
+                    {
+                        <li class="flex items-center justify-between text-sm">
+                            <span class="font-medium" style="color:var(--ink)">@item.Name</span>
+                            <span class="text-muted2 text-xs">@item.InStock.ToString("0.##") / @item.ReorderLevel.ToString("0.##") @item.Unit</span>
+                        </li>
+                    }
+                </ul>
+                <div class="text-xs text-muted2 mt-3 pt-3" style="border-top:1px solid var(--line)">
+                    Expiry tracking arrives with the Inventory module (Phase 6).
+                </div>
+            }
         </div>
     </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-lg-8">
-        <div class="card">
-            <div class="card-header">Recent Orders</div>
-            <div class="card-body text-muted">
-                No orders yet. Order module coming soon.
-            </div>
-        </div>
+<!-- ===== Recent Orders ===== -->
+<div class="card">
+    <div class="flex items-center justify-between px-5 pt-4 pb-2">
+        <div class="card-title">Recent Orders</div>
+        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Orders"
+           class="text-sm font-semibold" style="color:var(--leaf)">View all →</a>
     </div>
-    <div class="col-lg-4">
-        <div class="card">
-            <div class="card-header">Quick Actions</div>
-            <div class="card-body">
-                <a href="#" class="btn btn-outline-primary btn-sm mb-2 d-block">+ Add Ingredient</a>
-                <a href="#" class="btn btn-outline-primary btn-sm mb-2 d-block">+ New Recipe</a>
-                <a href="#" class="btn btn-outline-primary btn-sm mb-2 d-block">+ Record Purchase</a>
-                <a href="#" class="btn btn-outline-primary btn-sm d-block">+ New Order</a>
-            </div>
-        </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Order Date</th>
+                    <th>Items</th>
+                    <th class="text-right">Amount</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentOrders.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6">
+                            <partial name="_EmptyState" model='new EmptyStateModel("No orders yet", "Recent orders will appear here.", "receipt")' />
+                        </td>
+                    </tr>
+                }
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr>
+                        <td class="font-semibold">#@o.Id.ToString("D4")</td>
+                        <td>@o.CustomerName</td>
+                        <td class="text-muted2">@o.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td>@o.ItemCount item(s)</td>
+                        <td class="text-right font-semibold">@o.TotalAmount.ToString("N2")</td>
+                        <td><partial name="_StatusPill" model="@o.Status" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // Order dates for calendar dots (real data from DB)
+        window.kmOrderDates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.OrderDates));
+        // Fill sidebar stock health with real low-stock count
+        window.kmLowStockTotal = @Model.LowStockTotal;
+    </script>
+}

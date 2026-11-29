@@ -4,73 +4,69 @@
     ViewData["Title"] = isEdit ? "Edit Ingredient" : "Add Ingredient";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
-    <a asp-action="Index" class="btn btn-outline-secondary">&larr; Back to list</a>
+<div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">@ViewData["Title"]</h1>
+    <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back to list</a>
 </div>
 
-<div class="card">
-    <div class="card-body">
-        @if (!ViewData.ModelState.IsValid)
-        {
-            <div class="alert alert-danger">
-                Please fix the errors below and try again.
-            </div>
-        }
+<div class="card card-pad" style="max-width:760px;">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-error mb-4">
+            Please fix the errors below and try again.
+        </div>
+    }
 
-        <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" class="row g-3">
-            @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="Id" />
+    <form method="post" asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
 
-            <div class="col-md-6">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control" placeholder="e.g. Basmati Rice" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
+        <div class="md:col-span-2">
+            <label asp-for="Name" class="label"></label>
+            <input asp-for="Name" class="input" placeholder="e.g. Basmati Rice" />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
 
-            <div class="col-md-6">
-                <label asp-for="CategoryId" class="form-label"></label>
-                <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories">
-                    <option value="">-- Select Category --</option>
-                </select>
-                <span asp-validation-for="CategoryId" class="text-danger"></span>
-            </div>
+        <div>
+            <label asp-for="CategoryId" class="label"></label>
+            <select asp-for="CategoryId" class="select" asp-items="ViewBag.Categories">
+                <option value="">-- Select Category --</option>
+            </select>
+            <span asp-validation-for="CategoryId" class="field-error"></span>
+        </div>
 
-            <div class="col-md-4">
-                <label asp-for="Unit" class="form-label"></label>
-                <input asp-for="Unit" class="form-control" placeholder="kg, liter, piece..." />
-                <span asp-validation-for="Unit" class="text-danger"></span>
-            </div>
+        <div>
+            <label asp-for="Unit" class="label"></label>
+            <input asp-for="Unit" class="input" placeholder="kg, liter, piece..." />
+            <span asp-validation-for="Unit" class="field-error"></span>
+        </div>
 
-            <div class="col-md-4">
-                <label asp-for="CostPerUnit" class="form-label"></label>
-                <input asp-for="CostPerUnit" class="form-control" type="number"
-                       step="0.01" min="0" />
-                <span asp-validation-for="CostPerUnit" class="text-danger"></span>
-            </div>
+        <div>
+            <label asp-for="CostPerUnit" class="label"></label>
+            <input asp-for="CostPerUnit" class="input" type="number" step="0.01" min="0" />
+            <span asp-validation-for="CostPerUnit" class="field-error"></span>
+        </div>
 
-            <div class="col-md-4">
-                <label asp-for="ReorderLevel" class="form-label"></label>
-                <input asp-for="ReorderLevel" class="form-control" type="number"
-                       step="0.01" min="0" />
-                <span asp-validation-for="ReorderLevel" class="text-danger"></span>
-            </div>
+        <div>
+            <label asp-for="ReorderLevel" class="label"></label>
+            <input asp-for="ReorderLevel" class="input" type="number" step="0.01" min="0" />
+            <span asp-validation-for="ReorderLevel" class="field-error"></span>
+        </div>
 
-            <div class="col-12">
-                <div class="form-check">
-                    <input asp-for="IsActive" class="form-check-input" />
-                    <label asp-for="IsActive" class="form-check-label"></label>
-                </div>
-            </div>
+        <div class="md:col-span-2">
+            <label class="form-check">
+                <input asp-for="IsActive" />
+                <span asp-for="IsActive" class="text-sm font-medium" style="color:var(--ink)"></span>
+            </label>
+        </div>
 
-            <div class="col-12">
-                <button type="submit" class="btn btn-success">
-                    @(isEdit ? "Save Changes" : "Create Ingredient")
-                </button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-            </div>
-        </form>
-    </div>
+        <div class="md:col-span-2 flex gap-2 pt-1">
+            <button type="submit" class="btn btn-success">
+                <i data-lucide="check"></i> @(isEdit ? "Save Changes" : "Create Ingredient")
+            </button>
+            <a asp-action="Index" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {

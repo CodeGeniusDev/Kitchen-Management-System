@@ -1,0 +1,16 @@
+@model StatCardModel
+@* Reusable dashboard stat card. Icon is a Lucide icon name. *@
+
+<div class="card stat-card @(Model.Dark ? "stat-dark" : "")">
+    <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+            <div class="stat-label">@Model.Label</div>
+            <div class="stat-value">@Model.Value</div>
+            @if (!string.IsNullOrEmpty(Model.Sub))
+            {
+                <div class="text-xs mt-1 @(Model.Dark ? "text-white/60" : "text-muted2")">@Model.Sub</div>
+            }
+        </div>
+        <span class="stat-icon"><i data-lucide="@Model.Icon"></i></span>
+    </div>
+</div>

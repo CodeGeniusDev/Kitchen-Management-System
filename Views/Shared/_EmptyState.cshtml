@@ -1,0 +1,11 @@
+@model EmptyStateModel
+@* Reusable empty state for lists/tables with no data. *@
+
+<div class="empty-state">
+    <i data-lucide="@Model.Icon"></i>
+    <div class="t">@Model.Title</div>
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="s">@Model.Message</div>
+    }
+</div>

@@ -1,6 +1,7 @@
 /* Tailwind CSS input file.
-   Preflight (CSS reset) is intentionally NOT imported so it does not
-   conflict with Bootstrap's reboot/styles. Only theme + utilities. */
+   Preflight (CSS reset) is intentionally NOT imported - Bootstrap is no
+   longer used, but we keep explicit base styles in site.css instead so
+   nothing unexpected resets the app. Only theme + utilities are generated. */
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);

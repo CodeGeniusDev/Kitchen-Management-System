@@ -1,0 +1,19 @@
+@model ModalModel
+@* Reusable modal shell. Pass inner HTML via ModalModel.BodyHtml.
+   Show/hide via kmModal.show('id') / kmModal.hide('id') from site.js. *@
+
+<div class="km-modal" id="@Model.Id" style="display:none;">
+    <div class="km-modal-backdrop" data-modal-close></div>
+    <div class="km-modal-card" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold" style="color:var(--ink)">@Model.Title</h3>
+            <button type="button" class="icon-btn" data-modal-close aria-label="Close">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        @if (Model.BodyHtml != null)
+        {
+            <div>@Html.Raw(Model.BodyHtml)</div>
+        }
+    </div>
+</div>

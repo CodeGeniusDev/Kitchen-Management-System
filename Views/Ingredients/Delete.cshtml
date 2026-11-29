@@ -3,30 +3,25 @@
     ViewData["Title"] = "Delete Ingredient";
 }
 
-<h1 class="h3 mb-3">Delete Ingredient</h1>
+<h1 class="text-xl font-bold mb-4" style="color:var(--ink)">Delete Ingredient</h1>
 
-<div class="alert alert-warning">
-    <strong>Are you sure?</strong> This will permanently delete the ingredient
+<div class="alert alert-warning mb-4">
+    <strong>Are you sure?</strong> This will permanently delete
     <strong>@Model.Name</strong> and its related inventory, stock transaction,
     recipe and purchase records. This action cannot be undone.
 </div>
 
-<div class="card mb-3">
-    <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-3">Name</dt>
-            <dd class="col-sm-9">@Model.Name</dd>
-            <dt class="col-sm-3">Category</dt>
-            <dd class="col-sm-9">@Model.Category?.Name</dd>
-            <dt class="col-sm-3">Unit</dt>
-            <dd class="col-sm-9">@Model.Unit</dd>
-        </dl>
-    </div>
+<div class="card card-pad mb-4" style="max-width:560px;">
+    <dl class="grid grid-cols-2 gap-y-3 m-0">
+        <dt class="label">Name</dt><dd>@Model.Name</dd>
+        <dt class="label">Category</dt><dd>@Model.Category?.Name</dd>
+        <dt class="label">Unit</dt><dd>@Model.Unit</dd>
+    </dl>
 </div>
 
-<form method="post" asp-action="Delete">
+<form method="post" asp-action="Delete" class="flex gap-2">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
-    <button type="submit" class="btn btn-danger">Yes, Delete</button>
-    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Yes, Delete</button>
+    <a asp-action="Index" class="btn btn-outline">Cancel</a>
 </form>

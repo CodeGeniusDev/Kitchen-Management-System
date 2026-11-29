@@ -1,79 +1,166 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var pageTitle = ViewData["Title"]?.ToString() ?? "Dashboard";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Kitchen Management System</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@pageTitle - Kitchen Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <div class="app-wrapper">
-        <!-- ============ Sidebar ============ -->
+    <div class="app-shell">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- ================= SIDEBAR ================= -->
         <aside class="sidebar" id="sidebar">
-            <div class="sidebar-brand">
-                <span class="brand-icon">🍳</span>
-                <span class="brand-text">KitchenMS</span>
+            <div class="brand">
+                <i data-lucide="chef-hat"></i>
+                <span>Kitchen Management</span>
             </div>
-            @{ var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home"; }
+
             <nav class="sidebar-nav">
+                <div class="nav-section">Menu</div>
+
                 <a class="nav-link @(currentController == "Home" ? "active" : "")"
                    asp-controller="Home" asp-action="Index">
-                    <span class="nav-icon">📊</span> Dashboard
+                    <i data-lucide="layout-dashboard"></i> Dashboard
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Categories">
+                    <i data-lucide="folder-tree"></i> Categories
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <a class="nav-link @(currentController == "Ingredients" ? "active" : "")"
                    asp-controller="Ingredients" asp-action="Index">
-                    <span class="nav-icon">🥕</span> Ingredients
+                    <i data-lucide="carrot"></i> Ingredients
                 </a>
-                <a class="nav-link" href="#"><span class="nav-icon">🏷️</span> Categories</a>
-                <a class="nav-link" href="#"><span class="nav-icon">📦</span> Inventory</a>
-                <a class="nav-link" href="#"><span class="nav-icon">🚚</span> Suppliers</a>
-                <a class="nav-link" href="#"><span class="nav-icon">📖</span> Recipes</a>
-                <a class="nav-link" href="#"><span class="nav-icon">👥</span> Customers</a>
-                <a class="nav-link" href="#"><span class="nav-icon">🧾</span> Orders</a>
-                <a class="nav-link" href="#"><span class="nav-icon">🛒</span> Purchases</a>
-                <a class="nav-link" href="#"><span class="nav-icon">🔐</span> Users</a>
-                <a class="nav-link" href="#"><span class="nav-icon">📈</span> Reports</a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Inventory">
+                    <i data-lucide="package"></i> Inventory
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Suppliers">
+                    <i data-lucide="truck"></i> Suppliers
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Recipes">
+                    <i data-lucide="book-open"></i> Recipes
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Purchases">
+                    <i data-lucide="shopping-cart"></i> Purchases
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Orders">
+                    <i data-lucide="receipt"></i> Orders
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Customers">
+                    <i data-lucide="users"></i> Customers
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Reports">
+                    <i data-lucide="chart-column"></i> Reports
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
             </nav>
-        </aside>
-        <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-        <!-- ============ Main column ============ -->
-        <div class="main-content">
-            <!-- Top navigation bar -->
+            <!-- Stock summary panel (sidebar bottom, like "Upgrade" card) -->
+            <div class="stock-panel">
+                <div class="label">Stock Health</div>
+                <div class="value" id="stockHealthValue">—</div>
+                <div class="sub">items at or below reorder level</div>
+                <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Inventory"
+                   class="text-xs font-semibold mt-2 inline-block" style="color:#9DB8AA;">View inventory →</a>
+            </div>
+
+            <div class="sidebar-bottom">
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Settings">
+                    <i data-lucide="settings"></i> Settings
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Help Center">
+                    <i data-lucide="circle-help"></i> Help Center
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Log Out">
+                    <i data-lucide="log-out"></i> Log Out
+                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- ================= MAIN COLUMN ================= -->
+        <div class="main-col">
+            <!-- Top header -->
             <header class="topbar">
-                <button class="btn btn-sm btn-outline-secondary sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation">
-                    ☰
+                <button class="icon-btn sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation">
+                    <i data-lucide="menu"></i>
                 </button>
-                <div class="topbar-title">@ViewData["Title"]</div>
-                <div class="topbar-user dropdown">
-                    <a class="user-chip dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="user-avatar">U</span>
-                        <span class="d-none d-md-inline">User</span>
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" href="#">Profile</a></li>
-                        <li><hr class="dropdown-divider" /></li>
-                        <li><a class="dropdown-item" href="#">Logout</a></li>
-                    </ul>
+                <div class="topbar-title">@pageTitle</div>
+
+                <div class="topbar-search">
+                    <i data-lucide="search"></i>
+                    <input type="search" id="globalSearch" placeholder="Search…" aria-label="Search" />
+                </div>
+
+                <!-- Notifications dropdown -->
+                <div class="dropdown" id="notifDropdown">
+                    <button class="icon-btn" data-dropdown-toggle aria-label="Notifications">
+                        <i data-lucide="bell"></i>
+                        <span class="dot"></span>
+                    </button>
+                    <div class="dropdown-menu" style="min-width:240px;">
+                        <div class="px-3 py-2 text-xs font-semibold uppercase" style="color:var(--muted);letter-spacing:.05em;">Notifications</div>
+                        <div class="px-3 py-6 text-center text-sm" style="color:var(--muted)">
+                            <i data-lucide="bell-off" style="width:22px;height:22px;display:block;margin:0 auto 8px;"></i>
+                            No new notifications
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown" id="userDropdown">
+                    <button class="avatar" id="userMenuBtn" data-dropdown-toggle aria-label="User menu" style="border:none;cursor:pointer;">U</button>
+                    <div class="dropdown-menu">
+                        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Profile">
+                            <i data-lucide="user"></i> Profile
+                            <span class="ml-auto badge-count">Soon</span>
+                        </a>
+                        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Settings">
+                            <i data-lucide="settings"></i> Settings
+                            <span class="ml-auto badge-count">Soon</span>
+                        </a>
+                        <hr />
+                        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Log Out">
+                            <i data-lucide="log-out"></i> Log out
+                            <span class="ml-auto badge-count">Soon</span>
+                        </a>
+                    </div>
                 </div>
             </header>
 
             <!-- Page content -->
-            <main class="page-content">
+            <main class="page">
                 @RenderBody()
             </main>
 
-            <!-- Footer -->
             <footer class="app-footer">
-                <span>&copy; @DateTime.Now.Year Kitchen Management System &mdash; University Project</span>
+                &copy; @DateTime.Now.Year Kitchen Management System
             </footer>
         </div>
     </div>
 
+    <partial name="_Toasts" />
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.544.0/dist/umd/lucide.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
