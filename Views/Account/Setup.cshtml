@@ -1,0 +1,76 @@
+@model KitchenManagementSystem.Models.UserFormModel
+@{
+    ViewData["Title"] = "Initial Setup";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Kitchen Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-app font-sans">
+    <main class="min-h-screen flex items-center justify-center px-4 py-10">
+        <div class="w-full max-w-sm">
+            <div class="flex items-center gap-3 justify-center mb-8">
+                <span class="w-11 h-11 rounded-xl bg-forest text-white flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+                </span>
+                <div class="text-left">
+                    <div class="font-bold text-ink text-lg leading-tight">Kitchen Management</div>
+                    <div class="text-xs text-muted">System</div>
+                </div>
+            </div>
+
+            <div class="bg-white border border-line rounded-2xl shadow-sm p-8">
+                <h1 class="text-xl font-bold text-ink mb-1">Create Admin Account</h1>
+                <p class="text-sm text-muted mb-6">No active admin exists yet. This one-time setup is only available in Development.</p>
+
+                <form method="post" asp-action="Setup" class="space-y-4">
+                    @Html.AntiForgeryToken()
+
+                    <div>
+                        <label asp-for="FullName" class="block text-sm font-medium text-ink mb-1.5"></label>
+                        <input asp-for="FullName" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+                        <span asp-validation-for="FullName" class="text-xs text-danger"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Username" class="block text-sm font-medium text-ink mb-1.5"></label>
+                        <input asp-for="Username" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+                        <span asp-validation-for="Username" class="text-xs text-danger"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Email" class="block text-sm font-medium text-ink mb-1.5"></label>
+                        <input asp-for="Email" type="email" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+                        <span asp-validation-for="Email" class="text-xs text-danger"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Password" class="block text-sm font-medium text-ink mb-1.5"></label>
+                        <input asp-for="Password" type="password" autocomplete="new-password" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+                        <span asp-validation-for="Password" class="text-xs text-danger"></span>
+                        <p class="text-xs text-muted mt-1">Minimum 8 characters.</p>
+                    </div>
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="rounded-lg bg-red-50 border border-red-200 text-danger text-sm px-3.5 py-2.5">
+                            @Html.ValidationSummary(false)
+                        </div>
+                    }
+
+                    <button type="submit" class="w-full rounded-lg bg-leaf hover:bg-forest text-white text-sm font-semibold py-2.5 transition-colors">
+                        Create Admin &amp; Continue
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

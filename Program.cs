@@ -1,4 +1,6 @@
 using KitchenManagementSystem.Data;
+using KitchenManagementSystem.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +17,32 @@ if (!string.IsNullOrEmpty(connectionString))
         options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 }
 
+// Application services (business logic lives here, not in controllers)
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IIngredientService, IngredientService>();
+
+// Cookie authentication
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.LogoutPath = "/Account/Logout";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        options.Cookie.HttpOnly = true;                 // not readable by JavaScript
+        options.Cookie.SameSite = SameSiteMode.Lax;     // CSRF protection
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest; // Secure in production (HTTPS)
+    });
+
+// Authorization: controllers opt in with [Authorize] / [Authorize(Roles=...)]
+// and [AllowAnonymous] for public pages (Login, AccessDenied).
+// NOTE: we deliberately do NOT use a FallbackPolicy - it would also
+// challenge static files (css/js) for anonymous users and break the
+// login page styling.
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -28,6 +56,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();   // must run BEFORE UseAuthorization
 app.UseAuthorization();
 
 app.MapStaticAssets();

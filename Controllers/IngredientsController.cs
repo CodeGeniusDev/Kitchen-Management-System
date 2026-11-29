@@ -1,85 +1,62 @@
-using KitchenManagementSystem.Data;
 using KitchenManagementSystem.Models;
+using KitchenManagementSystem.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace KitchenManagementSystem.Controllers;
 
 /// <summary>
 /// CRUD operations for the Ingredients module.
 /// All data comes from the real MySQL database via EF Core - no mock data.
+/// Any authenticated user can view; only Admin/Manager can modify.
+/// Business logic lives in IIngredientService.
 /// </summary>
+[Authorize]
 public class IngredientsController : Controller
 {
     private const int PageSize = 10;
+    private readonly IIngredientService _ingredients;
 
-    private readonly KitchenDbContext _db;
-
-    public IngredientsController(KitchenDbContext db)
-    {
-        _db = db;
-    }
+    public IngredientsController(IIngredientService ingredients) => _ingredients = ingredients;
 
     // ---------------------------------------------------------
-    // LIST: search by name, filter by category, paginated
+    // LIST: search + category + stock-status filters, sort, pagination
     // ---------------------------------------------------------
-    public async Task<IActionResult> Index(string? search, int? categoryId, int page = 1)
+    public async Task<IActionResult> Index(
+        string? search, int? categoryId, string? stockStatus, string sort = "name", int page = 1)
     {
-        var query = _db.Ingredients
-            .Include(i => i.Category)
-            .AsQueryable();
-
-        // Search by ingredient name
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            query = query.Where(i => i.Name.Contains(search));
-        }
-
-        // Filter by category
-        if (categoryId.HasValue && categoryId.Value > 0)
-        {
-            query = query.Where(i => i.CategoryId == categoryId.Value);
-        }
-
-        var totalCount = await query.CountAsync();
-        var totalPages = (int)Math.Ceiling(totalCount / (double)PageSize);
+        var (items, total) = await _ingredients.SearchAsync(
+            search, categoryId, stockStatus, sort, page, PageSize);
+        var totalPages = (int)Math.Ceiling(total / (double)PageSize);
         page = Math.Clamp(page, 1, Math.Max(totalPages, 1));
 
-        var ingredients = await query
-            .OrderBy(i => i.Name)
-            .Skip((page - 1) * PageSize)
-            .Take(PageSize)
-            .ToListAsync();
-
-        // Keep filter values for the view
         ViewBag.Search = search;
         ViewBag.CategoryId = categoryId;
+        ViewBag.StockStatus = stockStatus;
+        ViewBag.Sort = sort;
         ViewBag.Page = page;
         ViewBag.TotalPages = totalPages;
-        ViewBag.TotalCount = totalCount;
+        ViewBag.TotalCount = total;
 
         await LoadCategoryDropdown(categoryId);
-        return View(ingredients);
+        return View(items);
     }
 
     // ---------------------------------------------------------
-    // DETAILS
+    // DETAILS: info + stock + usage (recipes)
     // ---------------------------------------------------------
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null) return NotFound();
-
-        var ingredient = await _db.Ingredients
-            .Include(i => i.Category)
-            .FirstOrDefaultAsync(i => i.Id == id);
-
-        return ingredient == null ? NotFound() : View(ingredient);
+        var details = await _ingredients.GetDetailsAsync(id.Value);
+        return details == null ? NotFound() : View(details);
     }
 
     // ---------------------------------------------------------
     // CREATE
     // ---------------------------------------------------------
+    [Authorize(Roles = "Admin,Manager")]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -87,6 +64,7 @@ public class IngredientsController : Controller
         return View(new IngredientFormViewModel { IsActive = true });
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IngredientFormViewModel model)
@@ -97,32 +75,27 @@ public class IngredientsController : Controller
             return View(model);
         }
 
-        var ingredient = new Ingredient
+        var (ok, error) = await _ingredients.CreateAsync(model);
+        if (!ok)
         {
-            Name = model.Name.Trim(),
-            CategoryId = model.CategoryId,
-            Unit = model.Unit.Trim(),
-            CostPerUnit = model.CostPerUnit,
-            ReorderLevel = model.ReorderLevel,
-            IsActive = model.IsActive
-        };
+            ModelState.AddModelError(string.Empty, error ?? "Could not create ingredient.");
+            await LoadCategoryDropdown(model.CategoryId);
+            return View(model);
+        }
 
-        _db.Ingredients.Add(ingredient);
-        await _db.SaveChangesAsync();
-
-        TempData["Success"] = $"Ingredient '{ingredient.Name}' created successfully.";
+        Flash("success", $"Ingredient '{model.Name.Trim()}' created successfully.");
         return RedirectToAction(nameof(Index));
     }
 
     // ---------------------------------------------------------
     // EDIT
     // ---------------------------------------------------------
+    [Authorize(Roles = "Admin,Manager")]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
-
-        var ingredient = await _db.Ingredients.FindAsync(id);
+        var ingredient = await _ingredients.GetByIdAsync(id.Value);
         if (ingredient == null) return NotFound();
 
         var model = new IngredientFormViewModel
@@ -140,93 +113,73 @@ public class IngredientsController : Controller
         return View(model);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(IngredientFormViewModel model)
     {
-        var id = model.Id;
-
         if (!ModelState.IsValid)
         {
             await LoadCategoryDropdown(model.CategoryId);
             return View(model);
         }
 
-        var ingredient = await _db.Ingredients.FindAsync(id);
-        if (ingredient == null) return NotFound();
-
-        ingredient.Name = model.Name.Trim();
-        ingredient.CategoryId = model.CategoryId;
-        ingredient.Unit = model.Unit.Trim();
-        ingredient.CostPerUnit = model.CostPerUnit;
-        ingredient.ReorderLevel = model.ReorderLevel;
-        ingredient.IsActive = model.IsActive;
-
-        try
+        var (ok, error) = await _ingredients.UpdateAsync(model);
+        if (!ok)
         {
-            await _db.SaveChangesAsync();
-            TempData["Success"] = $"Ingredient '{ingredient.Name}' updated successfully.";
-        }
-        catch (DbUpdateException)
-        {
-            TempData["Error"] = "Could not update the ingredient. Please try again.";
+            ModelState.AddModelError(string.Empty, error ?? "Could not update ingredient.");
+            await LoadCategoryDropdown(model.CategoryId);
+            return View(model);
         }
 
+        Flash("success", $"Ingredient '{model.Name.Trim()}' updated successfully.");
         return RedirectToAction(nameof(Index));
     }
 
     // ---------------------------------------------------------
-    // DELETE (confirmation page -> POST actually deletes)
+    // DELETE (confirmation page -> POST; blocked while referenced)
     // ---------------------------------------------------------
+    [Authorize(Roles = "Admin,Manager")]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null) return NotFound();
+        var ingredient = await _ingredients.GetByIdAsync(id.Value);
+        if (ingredient == null) return NotFound();
 
-        var ingredient = await _db.Ingredients
-            .Include(i => i.Category)
-            .FirstOrDefaultAsync(i => i.Id == id);
-
-        return ingredient == null ? NotFound() : View(ingredient);
+        ViewBag.Usage = await _ingredients.GetUsageAsync(id.Value);
+        return View(ingredient);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var ingredient = await _db.Ingredients.FindAsync(id);
-        if (ingredient == null) return NotFound();
-
-        try
-        {
-            // Remove operational rows that reference this ingredient first,
-            // otherwise the database foreign keys would reject the delete.
-            var inventories = await _db.Inventories
-                .Where(i => i.IngredientId == id).ToListAsync();
-            var transactions = await _db.StockTransactions
-                .Where(t => t.IngredientId == id).ToListAsync();
-            var recipeItems = await _db.RecipeIngredients
-                .Where(r => r.IngredientId == id).ToListAsync();
-            var purchaseItems = await _db.PurchaseItems
-                .Where(p => p.IngredientId == id).ToListAsync();
-
-            _db.Inventories.RemoveRange(inventories);
-            _db.StockTransactions.RemoveRange(transactions);
-            _db.RecipeIngredients.RemoveRange(recipeItems);
-            _db.PurchaseItems.RemoveRange(purchaseItems);
-            _db.Ingredients.Remove(ingredient);
-
-            await _db.SaveChangesAsync();
-
-            TempData["Success"] = $"Ingredient '{ingredient.Name}' deleted successfully.";
-        }
-        catch (DbUpdateException)
-        {
-            // FK or other database error - show a friendly message.
-            TempData["Error"] = $"Could not delete '{ingredient.Name}' because it is still referenced by other records.";
-        }
-
+        var (ok, error, usage) = await _ingredients.DeleteAsync(id);
+        Flash(ok ? "success" : "error",
+             ok ? "Ingredient deleted successfully."
+                : error ?? "Could not delete ingredient.");
         return RedirectToAction(nameof(Index));
+    }
+
+    // ---------------------------------------------------------
+    // Flash message helper: TempData for full-page loads,
+    // HX-Trigger header for HTMX partial navigation (toasts).
+    // ---------------------------------------------------------
+    private void Flash(string type, string message)
+    {
+        var isHtmx = Request.Headers["HX-Request"].ToString() == "true";
+        if (isHtmx)
+        {
+            var payload = System.Text.Json.JsonSerializer.Serialize(
+                new { showToast = new { type, msg = message } });
+            Response.Headers["HX-Trigger"] = payload;
+        }
+        else
+        {
+            TempData[type == "success" ? "Success" : "Error"] = message;
+        }
     }
 
     // ---------------------------------------------------------
@@ -234,16 +187,14 @@ public class IngredientsController : Controller
     // ---------------------------------------------------------
     private async Task LoadCategoryDropdown(int? selectedId = null)
     {
-        var categories = await _db.Categories
-            .OrderBy(c => c.Name)
+        var options = await _ingredients.GetCategoryOptionsAsync();
+        ViewBag.Categories = options
             .Select(c => new SelectListItem
             {
                 Value = c.Id.ToString(),
                 Text = c.Name,
                 Selected = c.Id == selectedId
             })
-            .ToListAsync();
-
-        ViewBag.Categories = categories;
+            .ToList();
     }
 }

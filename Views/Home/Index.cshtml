@@ -4,6 +4,12 @@
     var maxChart = Model.ChartValues.Count > 0 ? Model.ChartValues.Max() : 0m;
 }
 
+@* HTMX: out-of-band title swap - updates header title on partial navigation *@
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+@* Inert JSON data consumed by site.js after each swap (calendar dots, stock health) *@
+<script type="application/json" id="km-dash-data">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { orderDates = Model.OrderDates, lowStock = Model.LowStockTotal }))</script>
+
 <!-- ===== Date filter row ===== -->
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <div class="pill-group" role="group" aria-label="Date range">
@@ -149,11 +155,3 @@
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        // Order dates for calendar dots (real data from DB)
-        window.kmOrderDates = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.OrderDates));
-        // Fill sidebar stock health with real low-stock count
-        window.kmLowStockTotal = @Model.LowStockTotal;
-    </script>
-}

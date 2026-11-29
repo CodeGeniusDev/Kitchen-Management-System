@@ -1,11 +1,14 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using KitchenManagementSystem.Data;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using KitchenManagementSystem.Models;
 
 namespace KitchenManagementSystem.Controllers;
 
+[Authorize] // all pages require login
 public class HomeController : Controller
 {
     private readonly KitchenDbContext _db;
@@ -48,7 +51,8 @@ public class HomeController : Controller
                     i.Name,
                     i.Unit,
                     i.ReorderLevel,
-                    InStock = i.Inventories.Sum(inv => inv.QuantityInStock)
+                    // COALESCE: ingredients with no inventory row count as stock 0
+                    InStock = i.Inventories.Sum(inv => (decimal?)inv.QuantityInStock) ?? 0m
                 })
                 .Where(x => x.InStock <= x.ReorderLevel)
                 .OrderBy(x => x.InStock - x.ReorderLevel)
@@ -111,7 +115,7 @@ public class HomeController : Controller
         {
             vm.LowStockTotal = await _db.Ingredients
                 .Where(i => i.IsActive)
-                .CountAsync(i => i.Inventories.Sum(inv => inv.QuantityInStock) <= i.ReorderLevel);
+                .CountAsync(i => (i.Inventories.Sum(inv => (decimal?)inv.QuantityInStock) ?? 0m) <= i.ReorderLevel);
         }
         catch (Exception) { vm.LowStockTotal = 0; }
 
@@ -136,11 +140,9 @@ public class HomeController : Controller
 
     /// <summary>
     /// Temporary database connectivity check (development only).
-    /// Verifies: server connection, database selection, DbContext,
-    /// entity-to-table mapping and basic queries.
-    /// Returns NO sensitive information (no credentials, no server details).
-    /// Remove or restrict this endpoint before production.
+    /// Restricted to Admin role.
     /// </summary>
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DbCheck()
     {
         try
@@ -174,6 +176,7 @@ public class HomeController : Controller
         }
     }
 
+    [AllowAnonymous]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

@@ -127,8 +127,10 @@ npm run css:build    # compile once
 npm run css:watch    # recompile automatically while editing .cshtml files
 ```
 
-Only classes found in `Views/**/*.cshtml` are generated, so run `css:build`
-(or keep `css:watch` running) after adding new Tailwind classes.
+Only classes found in `Views/**/*.cshtml` (and `wwwroot/js`) are generated.
+**Important:** after adding a new view or new Tailwind classes, run
+`npm run css:build` (or keep `npm run css:watch` running during development).
+If pages render unstyled, the compiled CSS is stale - rebuild it.
 
 ## Security Notes
 
@@ -137,5 +139,13 @@ Only classes found in `Views/**/*.cshtml` are generated, so run `css:build`
 - Passwords/connection strings live only in `appsettings.Development.json` (gitignored)
   or user-secrets; `appsettings.json` has placeholders.
 - EF Core uses parameterized queries - never concatenate user input into SQL.
-- `/Home/DbCheck` returns generic status only; real exception details stay in logs.
-- `Users.PasswordHash` is for hashed passwords only (auth module comes later).
+- `/Home/DbCheck` is Admin-only and returns generic status only; real exception details stay in logs.
+- Passwords are hashed with ASP.NET Core `PasswordHasher` (PBKDF2). Sample users
+  in `03_InsertSampleData.sql` have `REPLACE_WITH_HASH` placeholders and cannot log in.
+
+## Authentication & Users
+
+Cookie auth (HttpOnly, SameSite=Lax, sliding 8h). Login: `/Account/Login`.
+First admin: visit `/Account/Setup` in Development (disabled once an admin exists).
+Roles: Admin (everything), Manager (view + manage Ingredients), Staff (read-only).
+User management: `/Users` (Admin only). Deactivated users cannot log in.

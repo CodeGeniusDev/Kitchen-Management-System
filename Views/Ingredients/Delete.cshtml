@@ -1,15 +1,32 @@
 @model Ingredient
 @{
     ViewData["Title"] = "Delete Ingredient";
+    var usage = ViewBag.Usage as KitchenManagementSystem.Services.IngredientUsage;
+    var blocked = usage != null && usage.Total > 0;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
 }
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
 
 <h1 class="text-xl font-bold mb-4" style="color:var(--ink)">Delete Ingredient</h1>
 
-<div class="alert alert-warning mb-4">
-    <strong>Are you sure?</strong> This will permanently delete
-    <strong>@Model.Name</strong> and its related inventory, stock transaction,
-    recipe and purchase records. This action cannot be undone.
-</div>
+@if (blocked)
+{
+    <div class="alert alert-warning mb-4">
+        <strong>Cannot delete.</strong> @Model.Name is referenced by
+        <strong>@usage!.Total record(s)</strong>:
+        @usage.Inventories inventory, @usage.StockTransactions stock transaction(s),
+        @usage.RecipeItems recipe item(s), @usage.PurchaseItems purchase item(s).
+        Remove those references first, or deactivate the ingredient instead.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning mb-4">
+        <strong>Are you sure?</strong> This will permanently delete
+        <strong>@Model.Name</strong>. This action cannot be undone.
+    </div>
+}
 
 <div class="card card-pad mb-4" style="max-width:560px;">
     <dl class="grid grid-cols-2 gap-y-3 m-0">
@@ -19,9 +36,19 @@
     </dl>
 </div>
 
-<form method="post" asp-action="Delete" class="flex gap-2">
-    @Html.AntiForgeryToken()
-    <input type="hidden" asp-for="Id" />
-    <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Yes, Delete</button>
-    <a asp-action="Index" class="btn btn-outline">Cancel</a>
-</form>
+@if (canManage)
+{
+    <form method="post" asp-action="Delete" class="flex gap-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        @if (!blocked)
+        {
+            <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Yes, Delete</button>
+        }
+        <a asp-action="Index" class="btn btn-outline">@(blocked ? "Back" : "Cancel")</a>
+    </form>
+}
+else
+{
+    <a asp-action="Index" class="btn btn-outline">Back</a>
+}

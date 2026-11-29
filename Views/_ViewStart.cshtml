@@ -1,3 +1,7 @@
 ﻿@{
-    Layout = "_Layout";
+    // HTMX partial-navigation support:
+    // - Normal browser request  -> full page with shared layout
+    // - HTMX request (HX-Request header) -> bare view content only,
+    //   swapped into #main-content by the persistent layout.
+    Layout = Context.Request.Headers["HX-Request"].ToString() == "true" ? null : "_Layout";
 }

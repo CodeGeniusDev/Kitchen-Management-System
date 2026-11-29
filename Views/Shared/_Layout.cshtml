@@ -1,6 +1,15 @@
 ﻿@{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     var pageTitle = ViewData["Title"]?.ToString() ?? "Dashboard";
+
+    // Logged-in user info (claims set at login)
+    var userName = User.Identity?.Name ?? "User";
+    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Staff";
+    var initials = string.Concat(userName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    if (string.IsNullOrEmpty(initials)) initials = "U";
+    var isAdmin = User.IsInRole("Admin");
+    var canManageIngredients = User.IsInRole("Admin") || User.IsInRole("Manager");
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -15,13 +24,24 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <div class="app-shell">
+    <!-- hx-boost: all internal links/forms inside become AJAX requests.
+         hx-target: only #main-content is swapped (sidebar/header persist).
+         hx-push-url: browser URL updates; Back/Forward work via htmx history.
+         hx-indicator: #pageLoader bar shows during every boosted request. -->
+    <div class="app-shell"
+         hx-boost="true"
+         hx-target="#main-content"
+         hx-push-url="true"
+         hx-indicator="#pageLoader">
+        <div id="pageLoader" class="page-loader" aria-hidden="true"></div>
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
         <!-- ================= SIDEBAR ================= -->
         <aside class="sidebar" id="sidebar">
             <div class="brand">
-                <i data-lucide="chef-hat"></i>
+                <span class="brand-mark" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--leaf);">
+                    <i data-lucide="chef-hat" style="width:19px;height:19px;color:#fff;"></i>
+                </span>
                 <span>Kitchen Management</span>
             </div>
 
@@ -32,14 +52,21 @@
                    asp-controller="Home" asp-action="Index">
                     <i data-lucide="layout-dashboard"></i> Dashboard
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Categories">
+                <a class="nav-link @(currentController == "Categories" ? "active" : "")"
+                   asp-controller="Categories" asp-action="Index">
                     <i data-lucide="folder-tree"></i> Categories
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <a class="nav-link @(currentController == "Ingredients" ? "active" : "")"
                    asp-controller="Ingredients" asp-action="Index">
                     <i data-lucide="carrot"></i> Ingredients
                 </a>
+                @if (isAdmin)
+                {
+                    <a class="nav-link @(currentController == "Users" ? "active" : "")"
+                       asp-controller="Users" asp-action="Index">
+                        <i data-lucide="user-cog"></i> User Management
+                    </a>
+                }
                 <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Inventory">
                     <i data-lucide="package"></i> Inventory
                     <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
@@ -88,10 +115,13 @@
                     <i data-lucide="circle-help"></i> Help Center
                     <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Log Out">
-                    <i data-lucide="log-out"></i> Log Out
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
-                </a>
+                <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="nav-link w-full text-left border-0 bg-transparent"
+                            style="cursor:pointer;">
+                        <i data-lucide="log-out"></i> Log Out
+                    </button>
+                </form>
             </div>
         </aside>
 
@@ -102,7 +132,7 @@
                 <button class="icon-btn sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation">
                     <i data-lucide="menu"></i>
                 </button>
-                <div class="topbar-title">@pageTitle</div>
+                <div class="topbar-title"><span id="htmxPageTitle">@pageTitle</span></div>
 
                 <div class="topbar-search">
                     <i data-lucide="search"></i>
@@ -125,27 +155,32 @@
                 </div>
 
                 <div class="dropdown" id="userDropdown">
-                    <button class="avatar" id="userMenuBtn" data-dropdown-toggle aria-label="User menu" style="border:none;cursor:pointer;">U</button>
+                    <button class="avatar" id="userMenuBtn" data-dropdown-toggle aria-label="User menu" style="border:none;cursor:pointer;">@initials</button>
                     <div class="dropdown-menu">
-                        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Profile">
+                        <div class="px-3 py-2 border-b border-line">
+                            <div class="text-sm font-semibold text-ink">@userName</div>
+                            <div class="text-xs text-muted">@userRole</div>
+                        </div>
+                        <a asp-controller="Account" asp-action="Profile">
                             <i data-lucide="user"></i> Profile
-                            <span class="ml-auto badge-count">Soon</span>
                         </a>
                         <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Settings">
                             <i data-lucide="settings"></i> Settings
                             <span class="ml-auto badge-count">Soon</span>
                         </a>
                         <hr />
-                        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Log Out">
-                            <i data-lucide="log-out"></i> Log out
-                            <span class="ml-auto badge-count">Soon</span>
-                        </a>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-app rounded-md" style="border:none;background:none;cursor:pointer;color:inherit;">
+                                <i data-lucide="log-out"></i> Log out
+                            </button>
+                        </form>
                     </div>
                 </div>
             </header>
 
-            <!-- Page content -->
-            <main class="page">
+            <!-- Page content - the ONLY region swapped by HTMX -->
+            <main class="page" id="main-content">
                 @RenderBody()
             </main>
 
@@ -157,10 +192,11 @@
 
     <partial name="_Toasts" />
 
+    <script src="~/lib/htmx/htmx.min.js"></script>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
     <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
-    <script src="https://unpkg.com/lucide@0.544.0/dist/umd/lucide.min.js"></script>
+    <script src="~/lib/lucide/lucide.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

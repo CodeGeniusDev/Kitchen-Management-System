@@ -327,6 +327,25 @@ body {
 .form-check { display: flex; align-items: center; gap: 8px; }
 .form-check input { width: 16px; height: 16px; accent-color: var(--leaf); }
 
+/* Password / icon input group: control fills width, button sits inside right edge */
+.input-group { position: relative; display: flex; align-items: stretch; }
+.input-group .input { padding-right: 44px; }
+.input-group .input-action {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+  border: none; background: transparent; color: var(--muted); border-radius: 8px;
+  cursor: pointer; padding: 0;
+}
+.input-group .input-action:hover { color: var(--ink); background: var(--sage); }
+.input-group .input-action .lucide { width: 18px; height: 18px; }
+
+/* Icon fallback: if the Lucide script fails to load (offline/CDN), hide
+   unrendered <i data-lucide> placeholders so no empty boxes appear. */
+.no-lucide [data-lucide] { display: none !important; }
+.no-lucide .brand-mark::after {
+  content: "K"; color: #fff; font-weight: 700; font-size: 1.1rem;
+}
+
 /* ---------- Alerts / toasts ---------- */
 .alert {
   padding: 12px 16px; border-radius: 10px; font-size: .88rem;
@@ -412,6 +431,24 @@ body {
 .app-footer {
   padding: 14px 24px; border-top: 1px solid var(--line); background: var(--card);
   color: var(--muted); font-size: .8rem; text-align: center;
+}
+
+/* ---------- HTMX page loader (top progress bar) ---------- */
+.page-loader {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px;
+  z-index: 200; pointer-events: none; overflow: hidden;
+}
+.page-loader::after {
+  content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 40%;
+  background: var(--leaf); border-radius: 0 3px 3px 0;
+  transform: translateX(-100%);
+}
+.page-loader.htmx-request::after {
+  animation: page-loader-slide 1s ease-in-out infinite;
+}
+@keyframes page-loader-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
 }
 
 /* ---------- Modal ---------- */

@@ -1,14 +1,19 @@
 ﻿// Kitchen Management System - shared client-side script
-// Sidebar toggle, user dropdown, calendar, toasts, modal helper, Lucide icons.
+// Sidebar, dropdowns, calendar, toasts, modal, HTMX partial-navigation helpers.
 
 (function () {
     'use strict';
 
     // ---------- Lucide icons ----------
     function renderIcons() {
-        if (window.lucide && lucide.createIcons) lucide.createIcons();
+        if (window.lucide && lucide.createIcons) {
+            lucide.createIcons();
+        } else {
+            // Script failed to load (offline etc.) - hide icon placeholders
+            // so the layout never shows empty colored boxes.
+            document.body.classList.add('no-lucide');
+        }
     }
-    document.addEventListener('DOMContentLoaded', renderIcons);
 
     // ---------- Sidebar (mobile) ----------
     const sidebar = document.getElementById('sidebar');
@@ -23,55 +28,61 @@
     if (toggle) toggle.addEventListener('click', () => setSidebar(!sidebar.classList.contains('open')));
     if (overlay) overlay.addEventListener('click', () => setSidebar(false));
 
-    // ---------- Dropdowns (generic: any .dropdown with [data-dropdown-toggle]) ----------
-    document.querySelectorAll('.dropdown').forEach((wrap) => {
-        const btn = wrap.querySelector('[data-dropdown-toggle]');
-        if (!btn) return;
-        btn.addEventListener('click', (e) => {
+    // ---------- Dropdowns (generic: .dropdown with [data-dropdown-toggle]) ----------
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-dropdown-toggle]');
+        if (btn) {
+            const wrap = btn.closest('.dropdown');
+            if (!wrap) return;
             e.stopPropagation();
             const wasOpen = wrap.classList.contains('open');
             document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
             if (!wasOpen) wrap.classList.add('open');
-        });
-    });
-    document.addEventListener('click', (e) => {
+            return;
+        }
         document.querySelectorAll('.dropdown.open').forEach(d => {
             if (!d.contains(e.target)) d.classList.remove('open');
         });
     });
 
     // ---------- Calendar ----------
-    const calGrid = document.getElementById('calGrid');
-    const calTitle = document.getElementById('calTitle');
-    const calPrev = document.getElementById('calPrev');
-    const calNext = document.getElementById('calNext');
-    const dateLabel = document.getElementById('selectedDateLabel');
+    function initCalendar() {
+        const calGrid = document.getElementById('calGrid');
+        const calTitle = document.getElementById('calTitle');
+        if (!calGrid || calGrid.dataset.kmInit === '1') return;
+        calGrid.dataset.kmInit = '1';
 
-    if (calGrid) {
-        const orderDates = new Set(window.kmOrderDates || []);
+        const dataEl = document.getElementById('km-dash-data');
+        let orderDates = new Set();
+        if (dataEl) {
+            try {
+                const data = JSON.parse(dataEl.textContent);
+                orderDates = new Set(data.orderDates || []);
+            } catch (err) { /* ignore bad JSON */ }
+        }
+
+        const calPrev = document.getElementById('calPrev');
+        const calNext = document.getElementById('calNext');
+        const dateLabel = document.getElementById('selectedDateLabel');
+
         let viewDate = new Date();
         viewDate.setDate(1);
         let selected = new Date();
-
         const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
-        function iso(d) {
-            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        }
+        const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
         function render() {
             const y = viewDate.getFullYear();
             const m = viewDate.getMonth();
-            calTitle.textContent = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            if (calTitle) calTitle.textContent = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
             let html = DOW.map(d => `<div class="cal-dow">${d}</div>`).join('');
-
             const firstDow = new Date(y, m, 1).getDay();
             const daysInMonth = new Date(y, m + 1, 0).getDate();
             const todayIso = iso(new Date());
             const selIso = iso(selected);
 
-            // leading blanks from previous month
             for (let i = 0; i < firstDow; i++) html += '<div></div>';
 
             for (let d = 1; d <= daysInMonth; d++) {
@@ -84,7 +95,6 @@
                     ${d}${orderDates.has(key) ? '<span class="dot"></span>' : ''}
                 </button>`;
             }
-
             calGrid.innerHTML = html;
         }
 
@@ -97,39 +107,93 @@
             }
             render();
         });
-
         if (calPrev) calPrev.addEventListener('click', () => { viewDate.setMonth(viewDate.getMonth() - 1); render(); });
         if (calNext) calNext.addEventListener('click', () => { viewDate.setMonth(viewDate.getMonth() + 1); render(); });
 
         render();
     }
 
-    // ---------- Sidebar stock health ----------
-    const stockEl = document.getElementById('stockHealthValue');
-    if (stockEl && typeof window.kmLowStockTotal === 'number') {
-        stockEl.textContent = window.kmLowStockTotal;
+    // ---------- Sidebar stock health + title + active nav ----------
+    function syncChromeFromContent() {
+        const dataEl = document.getElementById('km-dash-data');
+        const stockEl = document.getElementById('stockHealthValue');
+        if (dataEl && stockEl) {
+            try {
+                const data = JSON.parse(dataEl.textContent);
+                if (typeof data.lowStock === 'number') stockEl.textContent = data.lowStock;
+            } catch (err) { /* ignore */ }
+        }
+
+        // Header title + document title come from the OOB-swapped span
+        const titleEl = document.getElementById('htmxPageTitle');
+        if (titleEl && titleEl.textContent.trim()) {
+            document.title = titleEl.textContent.trim() + ' - Kitchen Management System';
+        }
+
+        // Active sidebar state based on the current URL
+        const path = window.location.pathname.toLowerCase();
+        document.querySelectorAll('.sidebar-nav .nav-link, .sidebar-bottom .nav-link').forEach(a => {
+            a.classList.remove('active');
+        });
+        let activeHref = null;
+        if (path.startsWith('/ingredients')) activeHref = '/ingredients';
+        else if (path === '/' || path === '') activeHref = '/';
+        if (activeHref !== null) {
+            document.querySelectorAll('.sidebar-nav .nav-link').forEach(a => {
+                const href = (a.getAttribute('href') || '').split('?')[0].toLowerCase();
+                if (href === activeHref || (activeHref === '/' && href === '/')) a.classList.add('active');
+            });
+        }
     }
 
-    // ---------- Toasts ----------
-    document.querySelectorAll('[data-toast]').forEach((t) => {
-        const kill = () => t.remove();
-        const timer = setTimeout(kill, 5000);
-        const close = t.querySelector('[data-toast-close]');
-        if (close) close.addEventListener('click', () => { clearTimeout(timer); kill(); });
+    // ---------- jQuery unobtrusive validation re-parse after swaps ----------
+    function reparseValidation() {
+        try {
+            if (window.jQuery && jQuery.validator && jQuery.validator.unobtrusive) {
+                jQuery.validator.unobtrusive.parse('#main-content');
+            }
+        } catch (err) { /* validation plugin absent - server-side still works */ }
+    }
+
+    // ---------- Run initializers on first load AND after every HTMX swap ----------
+    function initPage() {
+        renderIcons();
+        initCalendar();
+        syncChromeFromContent();
+        reparseValidation();
+    }
+    document.addEventListener('DOMContentLoaded', initPage);
+    document.body.addEventListener('htmx:afterSettle', initPage);
+
+    // ---------- Server-triggered toasts (HX-Trigger "showToast" events) ----------
+    document.body.addEventListener('showToast', (e) => {
+        const v = e.detail && e.detail.value ? e.detail.value : {};
+        kmToast(v.type || 'success', 'Success', v.msg || 'Done.');
+    });
+
+    // ---------- HTMX error handling ----------
+    document.body.addEventListener('htmx:responseError', (e) => {
+        const status = e.detail && e.detail.xhr ? e.detail.xhr.status : 0;
+        const msg = status === 404 ? 'Page not found.'
+                  : status === 403 ? 'You do not have permission for this action.'
+                  : status === 401 ? 'Please sign in again.'
+                  : status >= 500 ? 'Server error - please try again.'
+                  : 'Request failed (' + status + ').';
+        kmToast('error', 'Error', msg);
+    });
+    document.body.addEventListener('htmx:sendError', () => {
+        kmToast('error', 'Network error', 'Could not reach the server. Check your connection.');
     });
 
     // ---------- Global search (informational - modules not built yet) ----------
-    const globalSearch = document.getElementById('globalSearch');
-    if (globalSearch) {
-        globalSearch.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                kmToast('info', 'Search', 'Global search will be available once more modules are built.');
-            }
-        });
-    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target && e.target.id === 'globalSearch') {
+            e.preventDefault();
+            kmToast('info', 'Search', 'Global search will be available once more modules are built.');
+        }
+    });
 
-    // ---------- Dynamic toast helper (used by JS-only actions) ----------
+    // ---------- Dynamic toast helper ----------
     window.kmToast = function (type, title, msg) {
         let wrap = document.querySelector('.toast-wrap');
         if (!wrap) {
@@ -150,6 +214,25 @@
         setTimeout(() => el.remove(), 5000);
         el.querySelector('.t-close').addEventListener('click', () => el.remove());
     };
+
+    // ---------- User deactivate confirmation (delegated - survives HTMX swaps) ----------
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-confirm-deactivate]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-user-id');
+        const name = btn.getAttribute('data-user-name');
+        const idInput = document.getElementById('deactivateId');
+        const text = document.getElementById('deactivateText');
+        if (idInput) idInput.value = id;
+        if (text) text.textContent = `Deactivate ${name}? They will no longer be able to log in.`;
+        if (window.kmModal) window.kmModal.show('deactivateModal');
+    });
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('#deactivateConfirm')) {
+            const form = document.getElementById('deactivateForm');
+            if (form) form.submit();
+        }
+    });
 
     // ---------- Modal helper ----------
     window.kmModal = {

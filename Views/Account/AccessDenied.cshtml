@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="max-w-lg mx-auto mt-16">
+    <div class="bg-white border border-line rounded-2xl shadow-sm p-10 text-center">
+        <span class="inline-flex w-14 h-14 rounded-full bg-red-50 text-danger items-center justify-center mb-4">
+            <i data-lucide="shield-x" class="w-7 h-7"></i>
+        </span>
+        <h1 class="text-xl font-bold text-ink mb-2">Access Denied</h1>
+        <p class="text-sm text-muted mb-6">
+            You don't have permission to view this page. If you believe this is a mistake,
+            contact your administrator.
+        </p>
+        <a asp-controller="Home" asp-action="Index"
+           class="inline-flex items-center gap-2 rounded-lg bg-leaf hover:bg-forest text-white text-sm font-semibold px-5 py-2.5 transition-colors">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Dashboard
+        </a>
+    </div>
+</div>

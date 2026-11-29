@@ -1,8 +1,10 @@
 /* Tailwind CSS input file.
-   Preflight (CSS reset) is intentionally NOT imported - Bootstrap is no
-   longer used, but we keep explicit base styles in site.css instead so
-   nothing unexpected resets the app. Only theme + utilities are generated. */
+   Preflight (CSS reset) IS imported - Bootstrap has been removed, so the
+   standard reset is safe and REQUIRED: it provides box-sizing: border-box
+   on all elements, which prevents inputs/buttons from overflowing their
+   containers when width:100% + padding + border are combined. */
 
+@import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 

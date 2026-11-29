@@ -4,6 +4,8 @@
     ViewData["Title"] = isEdit ? "Edit Ingredient" : "Add Ingredient";
 }
 
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
 <div class="flex items-center justify-between mb-5">
     <h1 class="text-xl font-bold" style="color:var(--ink)">@ViewData["Title"]</h1>
     <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back to list</a>
@@ -69,6 +71,3 @@
     </form>
 </div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}

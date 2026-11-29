@@ -1,0 +1,57 @@
+@model KitchenManagementSystem.Models.UserFormModel
+@{
+    var isEdit = Model.Id > 0;
+}
+
+<form method="post" class="bg-white border border-line rounded-2xl shadow-sm p-6 space-y-5">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label asp-for="FullName" class="block text-sm font-medium text-ink mb-1.5"></label>
+            <input asp-for="FullName" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+            <span asp-validation-for="FullName" class="text-xs text-danger"></span>
+        </div>
+        <div>
+            <label asp-for="Username" class="block text-sm font-medium text-ink mb-1.5"></label>
+            <input asp-for="Username" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+            <span asp-validation-for="Username" class="text-xs text-danger"></span>
+        </div>
+        <div class="md:col-span-2">
+            <label asp-for="Email" class="block text-sm font-medium text-ink mb-1.5"></label>
+            <input asp-for="Email" type="email" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+            <span asp-validation-for="Email" class="text-xs text-danger"></span>
+        </div>
+        <div>
+            <label asp-for="Role" class="block text-sm font-medium text-ink mb-1.5"></label>
+            <select asp-for="Role" asp-items="ViewBag.Roles" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf"></select>
+            <span asp-validation-for="Role" class="text-xs text-danger"></span>
+        </div>
+        <div>
+            <label asp-for="Password" class="block text-sm font-medium text-ink mb-1.5"></label>
+            <input asp-for="Password" type="password" autocomplete="new-password"
+                   class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+            <span asp-validation-for="Password" class="text-xs text-danger"></span>
+            <p class="text-xs text-muted mt-1">@(isEdit ? "Leave blank to keep the current password." : "Minimum 8 characters.")</p>
+        </div>
+        <div class="md:col-span-2 flex items-center gap-2">
+            <input asp-for="IsActive" class="w-4 h-4 rounded border-line text-leaf focus:ring-leaf" />
+            <label asp-for="IsActive" class="text-sm font-medium text-ink">Active (can log in)</label>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="rounded-lg bg-red-50 border border-red-200 text-danger text-sm px-4 py-3">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <div class="flex items-center gap-3 pt-2">
+        <button type="submit" class="rounded-lg bg-leaf hover:bg-forest text-white text-sm font-semibold px-5 py-2.5 transition-colors">
+            @(isEdit ? "Save Changes" : "Create User")
+        </button>
+        <a asp-controller="Users" asp-action="Index" class="rounded-lg border border-line text-sm font-semibold px-5 py-2.5 text-ink hover:bg-app">Cancel</a>
+    </div>
+</form>

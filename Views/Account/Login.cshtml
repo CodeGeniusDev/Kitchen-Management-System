@@ -1,0 +1,113 @@
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = null; // standalone login page - no sidebar/topbar
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Kitchen Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <script src="~/lib/lucide/lucide.min.js" defer></script>
+</head>
+<body class="bg-app font-sans">
+    <main class="min-h-screen flex items-center justify-center px-4 py-10">
+        <div class="w-full max-w-[420px]">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 justify-center mb-8">
+                <span class="w-11 h-11 rounded-xl bg-forest text-white flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+                </span>
+                <div class="text-left">
+                    <div class="font-bold text-ink text-lg leading-tight">Kitchen Management System</div>
+                </div>
+            </div>
+
+            <!-- Card -->
+            <div class="bg-white border border-line rounded-2xl shadow-sm p-8">
+                <h1 class="text-xl font-bold text-ink mb-1">Welcome back</h1>
+                <p class="text-sm text-muted mb-6">Sign in to your account to continue.</p>
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="rounded-lg bg-sage border border-leaf/30 text-ink text-sm px-3.5 py-2.5 mb-4">
+                        @TempData["Success"]
+                    </div>
+                }
+
+                <form method="post" asp-action="Login" class="space-y-4" id="loginForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                    <div>
+                        <label for="emailOrUsername" class="block text-sm font-medium text-ink mb-1.5">Email or Username</label>
+                        <input type="text" id="emailOrUsername" name="emailOrUsername" required autofocus autocomplete="username"
+                               class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf"
+                               placeholder="you@example.com" />
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-ink mb-1.5">Password</label>
+                        <div class="relative">
+                            <input type="password" id="password" name="password" required autocomplete="current-password"
+                                   class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf"
+                                   placeholder="Enter your password" />
+                            <button type="button" id="togglePassword" aria-label="Show password"
+                                    class="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-muted hover:text-ink rounded-r-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf">
+                                <i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="rounded-lg bg-red-50 border border-red-200 text-danger text-sm px-3.5 py-2.5">
+                            @Html.ValidationSummary(false)
+                        </div>
+                    }
+
+                    <button type="submit" id="loginBtn"
+                            class="w-full rounded-lg bg-leaf hover:bg-forest text-white text-sm font-semibold py-2.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2">
+                        <span id="loginBtnText">Sign In</span>
+                        <svg id="loginSpinner" class="hidden animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>
+                    </button>
+                </form>
+            </div>
+
+            <p class="text-center text-xs text-muted mt-6">Kitchen Management System &copy; @DateTime.Now.Year</p>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.lucide) lucide.createIcons();
+
+            // Show/hide password toggle
+            var pw = document.getElementById('password');
+            var btn = document.getElementById('togglePassword');
+            btn.addEventListener('click', function () {
+                var show = pw.type === 'password';
+                pw.type = show ? 'text' : 'password';
+                btn.innerHTML = '<i data-lucide="' + (show ? 'eye-off' : 'eye') + '" class="w-4 h-4 pointer-events-none"></i>';
+                if (window.lucide) lucide.createIcons();
+            });
+
+            // Loading state on submit
+            document.getElementById('loginForm').addEventListener('submit', function () {
+                var submitBtn = document.getElementById('loginBtn');
+                submitBtn.disabled = true;
+                document.getElementById('loginBtnText').textContent = 'Signing in…';
+                document.getElementById('loginSpinner').classList.remove('hidden');
+            });
+        });
+    </script>
+</body>
+</html>

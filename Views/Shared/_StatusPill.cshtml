@@ -2,23 +2,23 @@
 @* Status pill - pass an order/record status string (Pending, Preparing,
    Completed, Cancelled, Active, Inactive, Ordered, Received). *@
 @{
-    var status = (Model ?? "").ToLowerInvariant();
+    var status = (Model ?? "").ToLowerInvariant().Replace(" ", "");
     var cls = status switch
     {
         "pending" => "st-pending",
         "preparing" => "st-preparing",
-        "completed" or "received" or "active" => "st-completed",
-        "cancelled" => "st-cancelled",
-        "ordered" => "st-preparing",
+        "completed" or "received" or "active" or "instock" => "st-completed",
+        "cancelled" or "outofstock" or "out" => "st-cancelled",
+        "ordered" or "lowstock" or "low" => "st-preparing",
         "inactive" => "st-inactive",
         _ => "st-inactive"
     };
     var icon = status switch
     {
         "pending" => "clock",
-        "preparing" or "ordered" => "chef-hat",
-        "completed" or "received" or "active" => "check",
-        "cancelled" => "x",
+        "preparing" or "ordered" or "lowstock" or "low" => "chef-hat",
+        "completed" or "received" or "active" or "instock" => "check",
+        "cancelled" or "outofstock" or "out" => "x",
         _ => "minus"
     };
 }

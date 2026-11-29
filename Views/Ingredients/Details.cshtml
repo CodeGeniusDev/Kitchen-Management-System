@@ -1,41 +1,85 @@
-@model Ingredient
+@model KitchenManagementSystem.Services.IngredientDetails
 @{
     ViewData["Title"] = "Ingredient Details";
+    var ing = Model.Ingredient;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var statusLabel = Model.StockStatus switch
+    {
+        "InStock" => "In stock",
+        "Low" => "Low stock",
+        "Out" => "Out of stock",
+        _ => Model.StockStatus
+    };
 }
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
 
 <div class="flex items-center justify-between mb-5">
     <h1 class="text-xl font-bold" style="color:var(--ink)">Ingredient Details</h1>
     <div class="flex gap-2">
-        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i data-lucide="pencil"></i> Edit</a>
+        @if (canManage)
+        {
+            <a asp-action="Edit" asp-route-id="@ing.Id" class="btn btn-primary"><i data-lucide="pencil"></i> Edit</a>
+        }
         <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
     </div>
 </div>
 
-<div class="card card-pad" style="max-width:720px;">
+<div class="card card-pad mb-5" style="max-width:720px;">
     <dl class="grid grid-cols-1 md:grid-cols-3 gap-y-4 gap-x-6 m-0">
         <div>
             <dt class="label">Name</dt>
-            <dd class="font-semibold" style="color:var(--ink)">@Model.Name</dd>
+            <dd class="font-semibold" style="color:var(--ink)">@ing.Name</dd>
         </div>
         <div>
             <dt class="label">Category</dt>
-            <dd>@Model.Category?.Name</dd>
+            <dd>@ing.Category?.Name</dd>
         </div>
         <div>
             <dt class="label">Unit</dt>
-            <dd>@Model.Unit</dd>
+            <dd>@ing.Unit</dd>
         </div>
         <div>
             <dt class="label">Cost per Unit</dt>
-            <dd>@Model.CostPerUnit.ToString("N2")</dd>
+            <dd>@ing.CostPerUnit.ToString("N2")</dd>
+        </div>
+        <div>
+            <dt class="label">Current Stock</dt>
+            <dd class="font-semibold" style="color:var(--ink)">@Model.Stock.ToString("N2") @ing.Unit</dd>
         </div>
         <div>
             <dt class="label">Reorder Level</dt>
-            <dd>@Model.ReorderLevel.ToString("N2")</dd>
+            <dd>@ing.ReorderLevel.ToString("N2")</dd>
+        </div>
+        <div>
+            <dt class="label">Stock Status</dt>
+            <dd><partial name="_StatusPill" model="@statusLabel" /></dd>
         </div>
         <div>
             <dt class="label">Status</dt>
-            <dd><partial name="_StatusPill" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
+            <dd><partial name="_StatusPill" model="@(ing.IsActive ? "Active" : "Inactive")" /></dd>
         </div>
     </dl>
+</div>
+
+<!-- Where this ingredient is used -->
+<div class="card" style="max-width:720px;">
+    <div class="px-5 py-3" style="border-bottom:1px solid var(--line)">
+        <h2 class="text-base font-bold" style="color:var(--ink)">Used in Recipes</h2>
+    </div>
+    <div class="px-5 py-4">
+        @if (Model.UsedInRecipes.Any())
+        {
+            <div class="flex flex-wrap gap-2">
+                @foreach (var r in Model.UsedInRecipes)
+                {
+                    <span class="badge-count" style="background:var(--sage);color:var(--leaf);padding:6px 12px;">@r</span>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-sm text-muted2 m-0">Not used in any recipe yet.</p>
+        }
+    </div>
 </div>

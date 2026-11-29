@@ -1,0 +1,81 @@
+@model KitchenManagementSystem.Models.Category
+@{
+    ViewData["Title"] = "Category Details";
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Category Details</h1>
+    <div class="flex gap-2">
+        @if (canManage)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary"><i data-lucide="pencil"></i> Edit</a>
+        }
+        <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
+    </div>
+</div>
+
+<div class="card card-pad mb-5" style="max-width:720px;">
+    <dl class="grid grid-cols-1 md:grid-cols-3 gap-y-4 gap-x-6 m-0">
+        <div>
+            <dt class="label">Name</dt>
+            <dd class="font-semibold" style="color:var(--ink)">@Model.Name</dd>
+        </div>
+        <div>
+            <dt class="label">Ingredients</dt>
+            <dd><span class="badge-count" style="background:var(--sage);color:var(--leaf);">@Model.Ingredients.Count</span></dd>
+        </div>
+        <div>
+            <dt class="label">Description</dt>
+            <dd>@(Model.Description ?? "—")</dd>
+        </div>
+    </dl>
+</div>
+
+<!-- Ingredients in this category -->
+<div class="card">
+    <div class="px-5 py-3" style="border-bottom:1px solid var(--line)">
+        <h2 class="text-base font-bold" style="color:var(--ink)">Ingredients in this category</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Unit</th>
+                    <th class="text-right">Cost/Unit</th>
+                    <th class="text-right">Reorder Level</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Ingredients.Any())
+                {
+                    <tr>
+                        <td colspan="6">
+                            <partial name="_EmptyState" model='new EmptyStateModel("No ingredients in this category", "Ingredients assigned to this category will appear here.", "carrot")' />
+                        </td>
+                    </tr>
+                }
+                @foreach (var ing in Model.Ingredients)
+                {
+                    <tr>
+                        <td class="font-semibold">@ing.Name</td>
+                        <td>@ing.Unit</td>
+                        <td class="text-right">@ing.CostPerUnit.ToString("N2")</td>
+                        <td class="text-right">@ing.ReorderLevel.ToString("N2")</td>
+                        <td><partial name="_StatusPill" model="@(ing.IsActive ? "Active" : "Inactive")" /></td>
+                        <td class="text-right">
+                            <a asp-controller="Ingredients" asp-action="Details" asp-route-id="@ing.Id" class="btn btn-sm btn-outline" title="View">
+                                <i data-lucide="eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
