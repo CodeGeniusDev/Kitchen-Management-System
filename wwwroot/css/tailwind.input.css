@@ -1,0 +1,12 @@
+/* Tailwind CSS input file.
+   Preflight (CSS reset) is intentionally NOT imported so it does not
+   conflict with Bootstrap's reboot/styles. Only theme + utilities. */
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@config "../../tailwind.config.js";
+
+/* Explicit sources (auto-detection also works, this makes it reliable) */
+@source "../../Views/**/*.cshtml";
+@source "../../wwwroot/js/**/*.js";

@@ -1,0 +1,14 @@
+{
+  "name": "kitchen-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend CSS build for the Kitchen Management System (Tailwind CSS only - no JS framework).",
+  "scripts": {
+    "css:build": "tailwindcss -i ./wwwroot/css/tailwind.input.css -o ./wwwroot/css/tailwind.css",
+    "css:watch": "tailwindcss -i ./wwwroot/css/tailwind.input.css -o ./wwwroot/css/tailwind.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

@@ -1,0 +1,80 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Kitchen Management System</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- ============ Sidebar ============ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <span class="brand-icon">🍳</span>
+                <span class="brand-text">KitchenMS</span>
+            </div>
+            @{ var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home"; }
+            <nav class="sidebar-nav">
+                <a class="nav-link @(currentController == "Home" ? "active" : "")"
+                   asp-controller="Home" asp-action="Index">
+                    <span class="nav-icon">📊</span> Dashboard
+                </a>
+                <a class="nav-link @(currentController == "Ingredients" ? "active" : "")"
+                   asp-controller="Ingredients" asp-action="Index">
+                    <span class="nav-icon">🥕</span> Ingredients
+                </a>
+                <a class="nav-link" href="#"><span class="nav-icon">🏷️</span> Categories</a>
+                <a class="nav-link" href="#"><span class="nav-icon">📦</span> Inventory</a>
+                <a class="nav-link" href="#"><span class="nav-icon">🚚</span> Suppliers</a>
+                <a class="nav-link" href="#"><span class="nav-icon">📖</span> Recipes</a>
+                <a class="nav-link" href="#"><span class="nav-icon">👥</span> Customers</a>
+                <a class="nav-link" href="#"><span class="nav-icon">🧾</span> Orders</a>
+                <a class="nav-link" href="#"><span class="nav-icon">🛒</span> Purchases</a>
+                <a class="nav-link" href="#"><span class="nav-icon">🔐</span> Users</a>
+                <a class="nav-link" href="#"><span class="nav-icon">📈</span> Reports</a>
+            </nav>
+        </aside>
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- ============ Main column ============ -->
+        <div class="main-content">
+            <!-- Top navigation bar -->
+            <header class="topbar">
+                <button class="btn btn-sm btn-outline-secondary sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation">
+                    ☰
+                </button>
+                <div class="topbar-title">@ViewData["Title"]</div>
+                <div class="topbar-user dropdown">
+                    <a class="user-chip dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="user-avatar">U</span>
+                        <span class="d-none d-md-inline">User</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#">Profile</a></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li><a class="dropdown-item" href="#">Logout</a></li>
+                    </ul>
+                </div>
+            </header>
+
+            <!-- Page content -->
+            <main class="page-content">
+                @RenderBody()
+            </main>
+
+            <!-- Footer -->
+            <footer class="app-footer">
+                <span>&copy; @DateTime.Now.Year Kitchen Management System &mdash; University Project</span>
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
