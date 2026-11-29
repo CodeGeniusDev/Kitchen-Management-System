@@ -677,6 +677,9 @@
   .min-w-\[160px\] {
     min-width: 160px;
   }
+  .min-w-\[170px\] {
+    min-width: 170px;
+  }
   .min-w-\[180px\] {
     min-width: 180px;
   }
@@ -1414,6 +1417,9 @@
   @media (width >= 40rem) {
     .sm\:w-44 {
       width: calc(var(--spacing) * 44);
+    }
+    .sm\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .sm\:flex-row {
       flex-direction: row;

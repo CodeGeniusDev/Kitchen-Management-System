@@ -1,0 +1,99 @@
+@model KitchenManagementSystem.Services.SupplierDetails
+@{
+    ViewData["Title"] = "Supplier Details";
+    var s = Model.Supplier;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Supplier Details</h1>
+    <div class="flex gap-2">
+        @if (canManage)
+        {
+            <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-primary"><i data-lucide="pencil"></i> Edit</a>
+        }
+        <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
+    </div>
+</div>
+
+<!-- Info card -->
+<div class="card card-pad mb-5" style="max-width:720px;">
+    <dl class="grid grid-cols-1 md:grid-cols-3 gap-y-4 gap-x-6 m-0">
+        <div>
+            <dt class="label">Name</dt>
+            <dd class="font-semibold" style="color:var(--ink)">@s.Name</dd>
+        </div>
+        <div>
+            <dt class="label">Contact Person</dt>
+            <dd>@(s.ContactPerson ?? "—")</dd>
+        </div>
+        <div>
+            <dt class="label">Phone</dt>
+            <dd>@(s.Phone ?? "—")</dd>
+        </div>
+        <div>
+            <dt class="label">Email</dt>
+            <dd>@(s.Email ?? "—")</dd>
+        </div>
+        <div>
+            <dt class="label">Status</dt>
+            <dd><partial name="_StatusPill" model="@(s.IsActive ? "Active" : "Inactive")" /></dd>
+        </div>
+        <div>
+            <dt class="label">Address</dt>
+            <dd>@(s.Address ?? "—")</dd>
+        </div>
+    </dl>
+</div>
+
+<!-- Summary figures (real data) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5" style="max-width:720px;">
+    <div class="card card-pad">
+        <div class="label">Total Purchases</div>
+        <div class="text-2xl font-bold" style="color:var(--ink)">@Model.PurchaseCount</div>
+    </div>
+    <div class="card card-pad">
+        <div class="label">Total Purchased Amount</div>
+        <div class="text-2xl font-bold" style="color:var(--ink)">@Model.TotalPurchased.ToString("N2")</div>
+    </div>
+</div>
+
+<!-- Recent purchases (read-only) -->
+<div class="card" style="max-width:720px;">
+    <div class="px-5 py-3" style="border-bottom:1px solid var(--line)">
+        <h2 class="text-base font-bold" style="color:var(--ink)">Recent Purchases</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th class="text-right">Total</th>
+                    <th>Status</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.RecentPurchases.Any())
+                {
+                    <tr>
+                        <td colspan="4">
+                            <partial name="_EmptyState" model='new EmptyStateModel("No purchases yet", "Purchases from this supplier will appear here.", "shopping-cart")' />
+                        </td>
+                    </tr>
+                }
+                @foreach (var p in Model.RecentPurchases)
+                {
+                    <tr>
+                        <td>@p.PurchaseDate.ToString("dd MMM yyyy")</td>
+                        <td class="text-right">@p.TotalAmount.ToString("N2")</td>
+                        <td><partial name="_StatusPill" model="@p.Status.ToString()" /></td>
+                        <td class="text-muted2">@(p.Notes ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

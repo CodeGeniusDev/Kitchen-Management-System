@@ -71,9 +71,9 @@
                     <i data-lucide="package"></i> Inventory
                     <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Suppliers">
+                <a class="nav-link @(currentController == "Suppliers" ? "active" : "")"
+                   asp-controller="Suppliers" asp-action="Index">
                     <i data-lucide="truck"></i> Suppliers
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Recipes">
                     <i data-lucide="book-open"></i> Recipes

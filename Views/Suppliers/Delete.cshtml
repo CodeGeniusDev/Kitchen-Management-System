@@ -1,0 +1,52 @@
+@model KitchenManagementSystem.Models.Supplier
+@{
+    ViewData["Title"] = "Delete Supplier";
+    var purchaseCount = (int)ViewBag.PurchaseCount;
+    var blocked = purchaseCount > 0;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<h1 class="text-xl font-bold mb-4" style="color:var(--ink)">Delete Supplier</h1>
+
+@if (blocked)
+{
+    <div class="alert alert-warning mb-4">
+        <strong>Cannot delete.</strong> This supplier has
+        <strong>@purchaseCount purchase record(s)</strong>. Deactivate the supplier instead —
+        it will be hidden from new-record dropdowns but its history is preserved.
+    </div>
+}
+else
+{
+    <div class="alert alert-warning mb-4">
+        <strong>Are you sure?</strong> This will permanently delete
+        <strong>@Model.Name</strong>. This action cannot be undone.
+    </div>
+}
+
+<div class="card card-pad mb-4" style="max-width:560px;">
+    <dl class="grid grid-cols-2 gap-y-3 m-0">
+        <dt class="label">Name</dt><dd>@Model.Name</dd>
+        <dt class="label">Contact</dt><dd>@(Model.ContactPerson ?? "—")</dd>
+        <dt class="label">Purchases</dt><dd>@purchaseCount</dd>
+    </dl>
+</div>
+
+@if (canManage)
+{
+    <form method="post" asp-action="Delete" class="flex gap-2">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        @if (!blocked)
+        {
+            <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Yes, Delete</button>
+        }
+        <a asp-action="Index" class="btn btn-outline">@(blocked ? "Back" : "Cancel")</a>
+    </form>
+}
+else
+{
+    <a asp-action="Index" class="btn btn-outline">Back</a>
+}
