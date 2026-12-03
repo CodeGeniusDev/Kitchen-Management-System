@@ -1,0 +1,147 @@
+@model List<KitchenManagementSystem.Services.RecipeListItem>
+@{
+    ViewData["Title"] = "Recipes";
+    var search = ViewBag.Search as string;
+    var status = ViewBag.Status as string;
+    var sort = ViewBag.Sort as string ?? "name";
+    var page = (int)ViewBag.Page;
+    var totalPages = (int)ViewBag.TotalPages;
+    var totalCount = (int)ViewBag.TotalCount;
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Recipes</h1>
+    @if (canManage)
+    {
+        <a asp-action="Create" class="btn btn-success">
+            <i data-lucide="plus"></i> Add Recipe
+        </a>
+    }
+</div>
+
+<!-- Search & filter bar -->
+<div class="card card-pad mb-4">
+    <form method="get" asp-action="Index" class="flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[180px]">
+            <label class="label">Search by name</label>
+            <input type="text" name="search" value="@search" class="input"
+                   placeholder="e.g. Biryani" />
+        </div>
+        <div class="flex-1 min-w-[150px]">
+            <label class="label">Status</label>
+            <select name="status" class="select">
+                <option value="" selected="@(status == null)">All</option>
+                <option value="active" selected="@(status == "active")">Active</option>
+                <option value="inactive" selected="@(status == "inactive")">Inactive</option>
+            </select>
+        </div>
+        <div class="min-w-[170px]">
+            <label class="label">Sort by</label>
+            <select name="sort" class="select">
+                <option value="name" selected="@(sort == "name")">Name (A–Z)</option>
+                <option value="name_desc" selected="@(sort == "name_desc")">Name (Z–A)</option>
+                <option value="price" selected="@(sort == "price")">Price (low → high)</option>
+                <option value="price_desc" selected="@(sort == "price_desc")">Price (high → low)</option>
+                <option value="cost" selected="@(sort == "cost")">Cost (low → high)</option>
+                <option value="cost_desc" selected="@(sort == "cost_desc")">Cost (high → low)</option>
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a asp-action="Index" class="btn btn-outline">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th class="text-right">Servings</th>
+                    <th class="text-right">Ingredients</th>
+                    <th class="text-right">Cost</th>
+                    <th class="text-right">Price</th>
+                    <th class="text-right">Margin</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8">
+                            <partial name="_EmptyState" model='new EmptyStateModel("No recipes found", "Try a different search or filter, or add a new recipe.", "chef-hat")' />
+                        </td>
+                    </tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="font-semibold">
+                            @r.Name
+                            @if (r.HasInactiveIngredient)
+                            {
+                                <span class="pill-status st-preparing" title="Uses an inactive ingredient"><i data-lucide="triangle-alert"></i>Inactive item</span>
+                            }
+                        </td>
+                        <td class="text-right">@r.ServingSize.ToString("N2")</td>
+                        <td class="text-right">@r.LineCount</td>
+                        <td class="text-right">@r.TotalCost.ToString("N2")</td>
+                        <td class="text-right">@r.SellingPrice.ToString("N2")</td>
+                        <td class="text-right font-semibold" style="color:@(r.Margin >= 0 ? "var(--leaf)" : "var(--danger)")">@r.Margin.ToString("N2")</td>
+                        <td><partial name="_StatusPill" model="@(r.IsActive ? "Active" : "Inactive")" /></td>
+                        <td class="text-right whitespace-nowrap">
+                            <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline" title="View">
+                                <i data-lucide="eye"></i>
+                            </a>
+                            @if (canManage)
+                            {
+                                <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline" title="Edit">
+                                    <i data-lucide="pencil"></i>
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@r.Id" class="btn btn-sm btn-outline" title="Delete" style="color:var(--danger);border-color:#EFC4C4;">
+                                    <i data-lucide="trash-2"></i>
+                                </a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="flex items-center justify-between px-5 py-3" style="border-top:1px solid var(--line)">
+        <span class="text-sm text-muted2">
+            @totalCount recipe(s) found
+            @if (!string.IsNullOrEmpty(sort) && sort != "name") { <text>· sorted: @sort.Replace("_", " ")</text> }
+        </span>
+
+        @if (totalPages > 1)
+        {
+            <nav class="pagination" aria-label="Recipes pages">
+                <a class="page-btn @(page <= 1 ? "disabled" : "")"
+                   asp-action="Index" asp-route-search="@search" asp-route-status="@status"
+                   asp-route-sort="@sort" asp-route-page="@(page - 1)">
+                    <i data-lucide="chevron-left" style="width:15px;height:15px;"></i>
+                </a>
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <a class="page-btn @(i == page ? "active" : "")"
+                       asp-action="Index" asp-route-search="@search" asp-route-status="@status"
+                       asp-route-sort="@sort" asp-route-page="@i">@i</a>
+                }
+                <a class="page-btn @(page >= totalPages ? "disabled" : "")"
+                   asp-action="Index" asp-route-search="@search" asp-route-status="@status"
+                   asp-route-sort="@sort" asp-route-page="@(page + 1)">
+                    <i data-lucide="chevron-right" style="width:15px;height:15px;"></i>
+                </a>
+            </nav>
+        }
+    </div>
+</div>

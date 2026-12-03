@@ -27,7 +27,7 @@ public class IngredientDetails
     public required Ingredient Ingredient { get; init; }
     public decimal Stock { get; init; }
     public string StockStatus { get; init; } = "InStock";
-    public List<string> UsedInRecipes { get; init; } = new();
+    public List<RecipeRef> UsedInRecipes { get; init; } = new();
 }
 
 /// <summary>Ingredient module operations.</summary>

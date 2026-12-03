@@ -1,0 +1,80 @@
+@model List<KitchenManagementSystem.Services.StockConsistencyItem>
+@{
+    ViewData["Title"] = "Stock Consistency Check";
+    var mismatches = (int)ViewBag.MismatchCount;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Stock Consistency Check</h1>
+    <p class="text-sm text-muted2 mt-1">
+        Compares stored stock (<code>SUM(Inventories)</code>) against the transaction ledger
+        (Purchase +, Sale/Wastage −, Adjustment ±). Read-only — mismatches are <strong>not</strong> auto-fixed.
+    </p>
+</div>
+
+<div class="card card-pad mb-4">
+    <div class="flex items-center gap-3">
+        <span class="pill-status @(mismatches == 0 ? "st-completed" : "st-preparing")">
+            <i data-lucide="@(mismatches == 0 ? "check" : "triangle-alert")"></i>
+            @(mismatches == 0 ? "All consistent" : $"{mismatches} mismatch(es) found")
+        </span>
+        <span class="text-sm text-muted2">@Model.Count ingredient(s) checked</span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Unit</th>
+                    <th class="text-right">Stored Stock</th>
+                    <th class="text-right">Ledger Stock</th>
+                    <th class="text-right">Difference</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6">
+                            <partial name="_EmptyState" model='new EmptyStateModel("No ingredients", "Nothing to check.", "package-search")' />
+                        </td>
+                    </tr>
+                }
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="font-semibold">@item.Name</td>
+                        <td>@item.Unit</td>
+                        <td class="text-right">@item.StoredStock.ToString("N2")</td>
+                        <td class="text-right">@item.LedgerStock.ToString("N2")</td>
+                        <td class="text-right font-semibold" style="color:@(item.Matches ? "var(--ink)" : "var(--danger)")">
+                            @item.Difference.ToString("N2")
+                        </td>
+                        <td>
+                            @if (item.Matches)
+                            {
+                                <span class="pill-status st-completed"><i data-lucide="check"></i>Match</span>
+                            }
+                            else
+                            {
+                                <span class="pill-status st-cancelled"><i data-lucide="x"></i>Mismatch</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Index" class="btn btn-outline">
+        <i data-lucide="arrow-left"></i> Back to Inventory
+    </a>
+</div>

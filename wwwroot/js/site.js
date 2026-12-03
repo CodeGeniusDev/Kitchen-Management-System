@@ -165,6 +165,67 @@
     document.addEventListener('DOMContentLoaded', initPage);
     document.body.addEventListener('htmx:afterSettle', initPage);
 
+    // ---------- Cross-tab session sync (BroadcastChannel + localStorage fallback) ----------
+    // When another tab logs in as a different user or logs out, this tab
+    // immediately reloads (new identity) or redirects to Login.
+    (function initAuthSync() {
+        const CHANNEL = 'kitchen-auth';
+        let bc = null;
+        try { bc = new BroadcastChannel(CHANNEL); } catch (e) { /* fallback below */ }
+
+        function handle(msg) {
+            if (!msg) return;
+            if (msg.type === 'logout') {
+                window.location.href = '/Account/Login?session=logout';
+            } else if (msg.type === 'login') {
+                // If the signed-in identity differs from this tab's, reload.
+                const mine = document.body && document.body.dataset.userId;
+                if (mine && msg.userId && String(msg.userId) !== String(mine)) {
+                    window.location.reload();
+                }
+            }
+        }
+
+        if (bc) {
+            bc.onmessage = (e) => handle(e.data);
+        } else {
+            window.addEventListener('storage', (e) => {
+                if (e.key === CHANNEL) handle(JSON.parse(e.newValue || 'null'));
+            });
+        }
+
+        // Expose a broadcast helper for login/logout pages
+        window.kmAuthBroadcast = function (msg) {
+            try {
+                if (bc) bc.postMessage(msg);
+                else localStorage.setItem(CHANNEL, JSON.stringify(msg));
+            } catch (e) { /* ignore */ }
+        };
+
+        // Announce this tab's identity on load (other tabs reload if different)
+        const myId = document.body && document.body.dataset.userId;
+        if (myId) kmAuthBroadcast({ type: 'login', userId: myId });
+
+        // Broadcast logout when any logout form is submitted
+        document.addEventListener('submit', (e) => {
+            const f = e.target;
+            if (f && f.action && f.action.includes('/Account/Logout')) {
+                kmAuthBroadcast({ type: 'logout' });
+            }
+        }, true);
+    })();
+
+    // ---------- Stale antiforgery / session-changed (from server HX-Trigger) ----------
+    document.body.addEventListener('sessionChanged', () => {
+        kmToast('warning', 'Session changed', 'Your session changed. Reloading…');
+        setTimeout(() => window.location.reload(), 800);
+    });
+
+    // ---------- Back/forward cache: revalidate session on restore ----------
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) window.location.reload();
+    });
+
     // ---------- Server-triggered toasts (HX-Trigger "showToast" events) ----------
     document.body.addEventListener('showToast', (e) => {
         const v = e.detail && e.detail.value ? e.detail.value : {};

@@ -1,0 +1,51 @@
+@model KitchenManagementSystem.Models.Recipe
+@{
+    ViewData["Title"] = "Delete Recipe";
+    var orderItems = (int)(ViewBag.OrderItemCount ?? 0);
+    var lineCount = (int)(ViewBag.LineCount ?? 0);
+    var inUse = orderItems > 0;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Delete Recipe</h1>
+</div>
+
+<div class="card card-pad" style="max-width:640px;">
+    @if (inUse)
+    {
+        <div class="alert alert-error">
+            <strong>Cannot delete.</strong> "@Model.Name" is used in
+            <strong>@orderItems order item(s)</strong> (@lineCount ingredient line(s)).
+            Deleting it would break order history. Please <strong>deactivate</strong> it instead
+            (it stays visible on existing orders but can't be used for new ones).
+        </div>
+        <div class="flex gap-2 pt-2">
+            <form method="post" asp-action="SetActive" asp-route-id="@Model.Id">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="isActive" value="false" />
+                <button type="submit" class="btn btn-primary"><i data-lucide="eye-off"></i> Deactivate instead</button>
+            </form>
+            <a asp-action="Index" class="btn btn-outline">Back</a>
+        </div>
+    }
+    else
+    {
+        <p class="mb-2" style="color:var(--ink)">
+            Delete recipe <strong>"@Model.Name"</strong>?
+        </p>
+        <p class="text-sm text-muted2 mb-4">
+            This will permanently remove the recipe and its @lineCount ingredient line(s).
+            This action cannot be undone.
+        </p>
+        <form method="post" asp-action="Delete">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-danger"><i data-lucide="trash-2"></i> Yes, delete</button>
+                <a asp-action="Index" class="btn btn-outline">Cancel</a>
+            </div>
+        </form>
+    }
+</div>

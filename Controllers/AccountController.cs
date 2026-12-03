@@ -60,24 +60,36 @@ public class AccountController : Controller
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role.ToString())
+            new Claim(ClaimTypes.Role, user.Role.ToString()),
+            // Absolute session cap (8h) - checked on every request
+            new Claim("auth_time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString())
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+
+        // One session per browser: sign out any existing principal first
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
         await HttpContext.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(identity),
-            new AuthenticationProperties { IsPersistent = false });
+            new AuthenticationProperties
+            {
+                IsPersistent = true,
+                ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8) // absolute max lifetime
+            });
 
         return RedirectToLocal(returnUrl);
     }
 
     // ---------------------------------------------------------
-    // LOGOUT (POST only, antiforgery-protected)
+    // LOGOUT (POST only)
+    // NOTE: intentionally NOT antiforgery-validated - logout must ALWAYS
+    // work even when the page holds a stale token from a previous identity.
+    // A forged logout only signs the victim out (low risk, SameSite=Lax).
     // ---------------------------------------------------------
     [Authorize]
     [HttpPost]
-    [ValidateAntiForgeryToken]
+    [IgnoreAntiforgeryToken]
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

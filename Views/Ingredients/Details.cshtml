@@ -21,6 +21,7 @@
         {
             <a asp-action="Edit" asp-route-id="@ing.Id" class="btn btn-primary"><i data-lucide="pencil"></i> Edit</a>
         }
+        <a asp-controller="Inventory" asp-action="History" asp-route-ingredientId="@ing.Id" class="btn btn-outline"><i data-lucide="history"></i> Stock History</a>
         <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
     </div>
 </div>
@@ -73,7 +74,8 @@
             <div class="flex flex-wrap gap-2">
                 @foreach (var r in Model.UsedInRecipes)
                 {
-                    <span class="badge-count" style="background:var(--sage);color:var(--leaf);padding:6px 12px;">@r</span>
+                    <a asp-controller="Recipes" asp-action="Details" asp-route-id="@r.Id"
+                       class="badge-count" style="background:var(--sage);color:var(--leaf);padding:6px 12px;text-decoration:none;">@r.Name</a>
                 }
             </div>
         }

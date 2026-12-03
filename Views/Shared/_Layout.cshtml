@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
     <!-- hx-boost: all internal links/forms inside become AJAX requests.
          hx-target: only #main-content is swapped (sidebar/header persist).
          hx-push-url: browser URL updates; Back/Forward work via htmx history.
@@ -67,17 +67,17 @@
                         <i data-lucide="user-cog"></i> User Management
                     </a>
                 }
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Inventory">
+                <a class="nav-link @(currentController == "Inventory" ? "active" : "")"
+                   asp-controller="Inventory" asp-action="Index">
                     <i data-lucide="package"></i> Inventory
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <a class="nav-link @(currentController == "Suppliers" ? "active" : "")"
                    asp-controller="Suppliers" asp-action="Index">
                     <i data-lucide="truck"></i> Suppliers
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Recipes">
+                <a class="nav-link @(currentController == "Recipes" ? "active" : "")"
+                   asp-controller="Recipes" asp-action="Index">
                     <i data-lucide="book-open"></i> Recipes
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Purchases">
                     <i data-lucide="shopping-cart"></i> Purchases
@@ -102,7 +102,7 @@
                 <div class="label">Stock Health</div>
                 <div class="value" id="stockHealthValue">—</div>
                 <div class="sub">items at or below reorder level</div>
-                <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Inventory"
+                <a asp-controller="Inventory" asp-action="LowStock"
                    class="text-xs font-semibold mt-2 inline-block" style="color:#9DB8AA;">View inventory →</a>
             </div>
 

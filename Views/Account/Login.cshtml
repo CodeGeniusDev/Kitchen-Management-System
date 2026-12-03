@@ -36,6 +36,22 @@
                 <h1 class="text-xl font-bold text-ink mb-1">Welcome back</h1>
                 <p class="text-sm text-muted mb-6">Sign in to your account to continue.</p>
 
+                @{
+                    var sessionMsg = Context.Request.Query["session"].ToString();
+                }
+                @if (sessionMsg == "expired")
+                {
+                    <div class="rounded-lg bg-amber-50 border border-warn/40 text-warn text-sm px-3.5 py-2.5 mb-4">
+                        Your session has expired. Please sign in again.
+                    </div>
+                }
+                else if (sessionMsg == "logout")
+                {
+                    <div class="rounded-lg bg-sage border border-leaf/30 text-ink text-sm px-3.5 py-2.5 mb-4">
+                        You have been signed out.
+                    </div>
+                }
+
                 @if (TempData["Success"] != null)
                 {
                     <div class="rounded-lg bg-sage border border-leaf/30 text-ink text-sm px-3.5 py-2.5 mb-4">

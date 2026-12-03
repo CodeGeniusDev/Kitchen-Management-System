@@ -1,0 +1,54 @@
+@model KitchenManagementSystem.Models.StockOutFormModel
+@{
+    ViewData["Title"] = "Stock Out";
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Stock Out</h1>
+    <p class="text-sm text-muted2 mt-1">Remove stock (usage, damage, manual issue). Cannot exceed available stock.</p>
+</div>
+
+<form method="post" class="card card-pad" style="max-width:720px;">
+    @Html.AntiForgeryToken()
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="md:col-span-2">
+            <label asp-for="IngredientId" class="label"></label>
+            <select asp-for="IngredientId" class="select" asp-items="ViewBag.Ingredients">
+                <option value="">-- Select ingredient --</option>
+            </select>
+            <span asp-validation-for="IngredientId" class="field-error"></span>
+        </div>
+        <div>
+            <label asp-for="Quantity" class="label"></label>
+            <input asp-for="Quantity" type="number" step="0.01" min="0.01" class="input" />
+            <span asp-validation-for="Quantity" class="field-error"></span>
+        </div>
+        <div>
+            <label asp-for="Reference" class="label"></label>
+            <input asp-for="Reference" class="input" maxlength="100" placeholder="e.g. Order ref (optional)" />
+            <span asp-validation-for="Reference" class="field-error"></span>
+        </div>
+        <div class="md:col-span-2">
+            <label asp-for="Reason" class="label"></label>
+            <input asp-for="Reason" class="input" maxlength="500" placeholder="e.g. Used in kitchen, damaged packaging" />
+            <span asp-validation-for="Reason" class="field-error"></span>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-error mt-4">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <div class="flex gap-2 pt-2">
+        <button type="submit" class="btn btn-primary">
+            <i data-lucide="package-minus"></i> Remove Stock
+        </button>
+        <a asp-action="Index" class="btn btn-outline">Cancel</a>
+    </div>
+</form>

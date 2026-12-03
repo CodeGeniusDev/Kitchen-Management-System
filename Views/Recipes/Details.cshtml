@@ -1,0 +1,131 @@
+@model KitchenManagementSystem.Services.RecipeDetails
+@{
+    var r = Model.Recipe;
+    ViewData["Title"] = r.Name;
+    var canManage = (bool)(ViewBag.CanManage ?? false);
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@r.Name</span>
+
+<div class="flex items-center justify-between mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">@r.Name</h1>
+    <div class="flex gap-2">
+        @if (canManage)
+        {
+            <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-primary"><i data-lucide="pencil"></i> Edit</a>
+            <a asp-action="Delete" asp-route-id="@r.Id" class="btn btn-outline" style="color:var(--danger);border-color:#EFC4C4;"><i data-lucide="trash-2"></i> Delete</a>
+        }
+        <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
+    </div>
+</div>
+
+<!-- Header info + cost summary -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+    <div class="card card-pad lg:col-span-2">
+        <dl class="grid grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 m-0">
+            <div>
+                <dt class="label">Status</dt>
+                <dd><partial name="_StatusPill" model="@(r.IsActive ? "Active" : "Inactive")" /></dd>
+            </div>
+            <div>
+                <dt class="label">Servings</dt>
+                <dd class="font-semibold" style="color:var(--ink)">@r.ServingSize.ToString("N2")</dd>
+            </div>
+            <div>
+                <dt class="label">Prep Time</dt>
+                <dd>@(r.PreparationTimeMinutes > 0 ? $"{r.PreparationTimeMinutes} min" : "—")</dd>
+            </div>
+            <div>
+                <dt class="label">Selling Price</dt>
+                <dd class="font-semibold" style="color:var(--ink)">@r.SellingPrice.ToString("N2")</dd>
+            </div>
+            <div>
+                <dt class="label">Total Cost</dt>
+                <dd class="font-semibold" style="color:var(--ink)">@Model.TotalCost.ToString("N2")</dd>
+            </div>
+            <div>
+                <dt class="label">Cost / Serving</dt>
+                <dd>@Model.CostPerServing.ToString("N2")</dd>
+            </div>
+            <div>
+                <dt class="label">Margin</dt>
+                <dd class="font-semibold" style="color:@(Model.Margin >= 0 ? "var(--leaf)" : "var(--danger)")">@Model.Margin.ToString("N2")</dd>
+            </div>
+            <div class="col-span-2">
+                <dt class="label">Can be made now</dt>
+                <dd>
+                    @if (Model.PortionsMakeable > 0)
+                    {
+                        <span class="pill-status st-completed"><i data-lucide="check"></i>@Model.PortionsMakeable portion(s)</span>
+                        @if (!string.IsNullOrEmpty(Model.LimitingIngredient))
+                        {
+                            <span class="text-xs text-muted2 ml-2">limited by @Model.LimitingIngredient</span>}
+                    }
+                    else
+                    {
+                        <span class="pill-status st-cancelled"><i data-lucide="x"></i>Cannot be made — insufficient stock</span>
+                        @if (!string.IsNullOrEmpty(Model.LimitingIngredient))
+                        {
+                            <span class="text-xs text-muted2 ml-2">short on @Model.LimitingIngredient</span>}
+                    }
+                </dd>
+            </div>
+        </dl>
+        @if (!string.IsNullOrEmpty(r.Description))
+        {
+            <p class="text-sm mt-4 mb-0" style="color:var(--ink)">@r.Description</p>
+        }
+    </div>
+</div>
+
+<!-- Ingredient lines -->
+<div class="card">
+    <div class="px-5 py-3" style="border-bottom:1px solid var(--line)">
+        <h2 class="text-base font-bold" style="color:var(--ink)">Ingredients (@Model.Lines.Count)</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th class="text-right">Quantity</th>
+                    <th>Unit</th>
+                    <th class="text-right">Unit Cost</th>
+                    <th class="text-right">Line Cost</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Lines.Any())
+                {
+                    <tr><td colspan="6"><partial name="_EmptyState" model='new EmptyStateModel("No ingredients", "This recipe has no ingredient lines.", "carrot")' /></td></tr>
+                }
+                @foreach (var l in Model.Lines)
+                {
+                    <tr>
+                        <td class="font-semibold">@l.IngredientName</td>
+                        <td class="text-right">@l.Quantity.ToString("N2")</td>
+                        <td>@l.Unit</td>
+                        <td class="text-right">@l.UnitCost.ToString("N2")</td>
+                        <td class="text-right font-semibold" style="color:var(--ink)">@l.LineCost.ToString("N2")</td>
+                        <td>
+                            @if (!l.IngredientActive)
+                            {
+                                <span class="pill-status st-preparing"><i data-lucide="triangle-alert"></i>Inactive</span>
+                            }
+                            else
+                            {
+                                <span class="pill-status st-completed"><i data-lucide="check"></i>Active</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                <tr style="font-weight:700;">
+                    <td colspan="4" class="text-right">Total cost</td>
+                    <td class="text-right">@Model.TotalCost.ToString("N2")</td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

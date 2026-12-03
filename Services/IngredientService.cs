@@ -100,11 +100,11 @@ public class IngredientService : IIngredientService
         var stock = await _db.Inventories.Where(i => i.IngredientId == id)
             .SumAsync(i => (decimal?)i.QuantityInStock) ?? 0m;
 
-        var recipeNames = await _db.RecipeIngredients
+        var recipeRefs = await _db.RecipeIngredients
             .Where(r => r.IngredientId == id && r.Recipe != null)
-            .Select(r => r.Recipe!.Name)
+            .Select(r => new RecipeRef { Id = r.Recipe!.Id, Name = r.Recipe.Name })
             .Distinct()
-            .OrderBy(n => n)
+            .OrderBy(n => n.Name)
             .ToListAsync();
 
         return new IngredientDetails
@@ -112,7 +112,7 @@ public class IngredientService : IIngredientService
             Ingredient = ingredient,
             Stock = stock,
             StockStatus = StatusOf(stock, ingredient.ReorderLevel),
-            UsedInRecipes = recipeNames
+            UsedInRecipes = recipeRefs
         };
     }
 

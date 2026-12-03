@@ -1,0 +1,83 @@
+@model List<KitchenManagementSystem.Services.StockOverviewItem>
+@{
+    ViewData["Title"] = "Low Stock Alerts";
+    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+
+    string StatusLabel(string s) => s switch
+    {
+        "InStock" => "In stock",
+        "Low" => "Low stock",
+        "Out" => "Out of stock",
+        _ => s
+    };
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Low Stock Alerts</h1>
+    <p class="text-sm text-muted2 mt-1">
+        @Model.Count ingredient(s) at or below their reorder level
+        (matches the dashboard count).
+    </p>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Category</th>
+                    <th>Unit</th>
+                    <th class="text-right">In Stock</th>
+                    <th class="text-right">Reorder Level</th>
+                    <th class="text-right">Shortfall</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8">
+                            <partial name="_EmptyState" model='new EmptyStateModel("All stocked up", "No ingredients are at or below their reorder level.", "package-check")' />
+                        </td>
+                    </tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var shortfall = item.ReorderLevel - item.Stock;
+                    <tr>
+                        <td class="font-semibold">@item.Name</td>
+                        <td>@item.CategoryName</td>
+                        <td>@item.Unit</td>
+                        <td class="text-right font-semibold" style="color:var(--ink)">@item.Stock.ToString("N2")</td>
+                        <td class="text-right">@item.ReorderLevel.ToString("N2")</td>
+                        <td class="text-right" style="color:var(--danger)">@shortfall.ToString("N2")</td>
+                        <td><partial name="_StatusPill" model="@StatusLabel(item.StockStatus)" /></td>
+                        <td class="text-right whitespace-nowrap">
+                            <a asp-action="History" asp-route-ingredientId="@item.IngredientId"
+                               class="btn btn-sm btn-outline" title="Stock history">
+                                <i data-lucide="history"></i>
+                            </a>
+                            @if (canManage)
+                            {
+                                <a asp-action="StockIn" asp-route-ingredientId="@item.IngredientId" class="btn btn-sm btn-success" title="Restock">
+                                    <i data-lucide="package-plus"></i>
+                                </a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a asp-action="Index" class="btn btn-outline">
+        <i data-lucide="arrow-left"></i> Back to Inventory
+    </a>
+</div>
