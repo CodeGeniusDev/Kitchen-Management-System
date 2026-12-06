@@ -1,7 +1,10 @@
 ﻿@model DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
-    var maxChart = Model.ChartValues.Count > 0 ? Model.ChartValues.Max() : 0m;
+    var maxChart = Model.ChartValues.Count > 0 ? Model.ChartValues.Max(v => v ?? 0m) : 0m;
+    var isCustom = Model.DateRange == "custom";
+    var customFrom = ViewBag.CustomFrom as string ?? Model.RangeStart.ToString("yyyy-MM-dd");
+    var customTo = ViewBag.CustomTo as string ?? Model.RangeEnd.ToString("yyyy-MM-dd");
 }
 
 @* HTMX: out-of-band title swap - updates header title on partial navigation *@
@@ -12,67 +15,121 @@
 
 <!-- ===== Date filter row ===== -->
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-    <div class="pill-group" role="group" aria-label="Date range">
-        @foreach (var r in new[] { "day", "week", "month", "year" })
+    <div class="flex flex-wrap items-center gap-2">
+        <div class="pill-group" role="group" aria-label="Date range">
+            @foreach (var r in new[] { "day", "week", "month", "year" })
+            {
+                <a class="pill @(Model.DateRange == r ? "active" : "")"
+                   asp-action="Index" asp-route-range="@r">
+                    @r.Substring(0, 1).ToUpper() + r.Substring(1)
+                </a>
+            }
+            <a class="pill @(isCustom ? "active" : "")"
+               asp-action="Index" asp-route-range="custom">Custom</a>
+        </div>
+        @if (isCustom)
         {
-            <a class="pill @(Model.DateRange == r ? "active" : "")"
-               asp-action="Index" asp-route-range="@r">
-                @r.Substring(0, 1).ToUpper() + r.Substring(1)
-            </a>
+            <form method="get" asp-action="Index" class="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="range" value="custom" />
+                <div>
+                    <label class="label" for="cf">From</label>
+                    <input type="date" id="cf" name="from" value="@customFrom" class="input" required />
+                </div>
+                <div>
+                    <label class="label" for="ct">To</label>
+                    <input type="date" id="ct" name="to" value="@customTo" class="input" required />
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+            </form>
         }
     </div>
     <div class="flex items-center gap-2 text-sm text-muted2">
         <i data-lucide="calendar" style="width:15px;height:15px;"></i>
-        <span id="selectedDateLabel">@DateTime.Now.ToString("MMMM d, yyyy")</span>
+        <span>@Model.RangeLabel</span>
     </div>
 </div>
 
 <!-- ===== Stat cards ===== -->
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
-    <partial name="_StatCard" model='new StatCardModel("Total Revenue", Model.TotalRevenue.ToString("N0"), "banknote", Dark: true, Sub: "for selected period")' />
-    <partial name="_StatCard" model='new StatCardModel("Total Orders", Model.TotalOrders.ToString("N0"), "receipt")' />
-    <partial name="_StatCard" model='new StatCardModel("Total Ingredients", Model.TotalIngredients.ToString("N0"), "carrot")' />
-    <partial name="_StatCard" model='new StatCardModel("Low Stock Items", Model.LowStockTotal.ToString("N0"), "triangle-alert")' />
+    @if (Model.IsManager)
+    {
+        var revSub = Model.RevenueDeltaPct.HasValue
+            ? $"vs previous period: {(Model.RevenueDeltaPct >= 0 ? "+" : "")}{Model.RevenueDeltaPct}%"
+            : "Completed orders only";
+        <partial name="_StatCard" model='new StatCardModel("Total Revenue", "Rs " + (Model.TotalRevenue ?? 0m).ToString("N0"), "banknote", Dark: true, Sub: revSub)' />
+    }
+    else
+    {
+        <partial name="_StatCard" model='new StatCardModel("Total Orders", Model.TotalOrders.ToString("N0"), "receipt", Dark: true, Sub: "for selected period")' />
+    }
+    <partial name="_StatCard" model='new StatCardModel("In Pipeline", (Model.InPipelineCount ?? 0).ToString("N0"), "loader", false, Model.IsManager ? "Rs " + (Model.InPipelineValue ?? 0m).ToString("N0") + " pending/preparing" : "Pending + Preparing orders")' />
+    <partial name="_StatCard" model='new StatCardModel("Ingredients", Model.TotalIngredients.ToString("N0"), "carrot")' />
+    <partial name="_StatCard" model='new StatCardModel("Low Stock", Model.LowStockTotal.ToString("N0"), "triangle-alert", false, Model.OutOfStockTotal > 0 ? Model.OutOfStockTotal + " out of stock" : null)' />
 </div>
 
 <!-- ===== Chart + Calendar row ===== -->
 <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
 
-    <!-- Order & Revenue Overview (left, 2 cols) -->
+    @* Left: revenue chart (managers) or orders-by-status (staff) *@
     <div class="card card-pad xl:col-span-2">
-        <div class="flex items-center justify-between mb-4">
-            <div>
-                <div class="card-title">Order &amp; Revenue Overview</div>
-                <div class="text-xs text-muted2 mt-0.5">Last 6 months · order totals</div>
-            </div>
-            <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Reports"
-               class="icon-btn" title="Reports (coming soon)" aria-label="View report">
-                <i data-lucide="arrow-up-right"></i>
-            </a>
-        </div>
-
-        @if (maxChart == 0)
+        @if (Model.IsManager)
         {
-            <partial name="_EmptyState" model='new EmptyStateModel("No revenue data yet", "Orders will appear here once placed.", "chart-column")' />
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <div class="card-title">Order &amp; Revenue Overview</div>
+                    <div class="text-xs text-muted2 mt-0.5">
+                        @Model.RangeLabel · completed-order revenue (@Model.ChartGranularity buckets)
+                    </div>
+                </div>
+            </div>
+
+            @if (maxChart == 0)
+            {
+                <partial name="_EmptyState" model='new EmptyStateModel("No revenue data yet", "Completed orders will appear here once placed.", "chart-column")' />
+            }
+            else
+            {
+                <div class="chart-bars" role="img"
+                     aria-label="Bar chart of completed-order revenue per @Model.ChartGranularity">
+                    @for (var i = 0; i < Model.ChartLabels.Count; i++)
+                    {
+                        var val = Model.ChartValues[i] ?? 0m;
+                        var pct = maxChart > 0 ? (double)(val / maxChart * 100) : 0;
+                        <div class="chart-col" title="@Model.ChartLabels[i]: Rs @val.ToString("N2")">
+                            <span class="chart-amount">@val.ToString("N0")</span>
+                            <div class="chart-bar @(val == 0 ? "dim" : "")"
+                                 style="height:@(Math.Max(pct, 3))%"></div>
+                            <span class="chart-month">@Model.ChartLabels[i]</span>
+                        </div>
+                    }
+                </div>
+            }
         }
         else
         {
-            <div class="chart-bars">
-                @for (var i = 0; i < Model.ChartLabels.Count; i++)
+            <div class="card-title mb-4">Orders in Range</div>
+            <div class="space-y-2.5">
+                @foreach (var s in new[] {
+                    ("Pending", Model.PendingOrders, "clock"),
+                    ("Preparing", Model.PreparingOrders, "chef-hat"),
+                    ("Completed", Model.CompletedOrders, "check-circle"),
+                    ("Cancelled", Model.CancelledOrders, "x-circle") })
                 {
-                    var pct = maxChart > 0 ? (double)(Model.ChartValues[i] / maxChart * 100) : 0;
-                    <div class="chart-col">
-                        <span class="chart-amount">@Model.ChartValues[i].ToString("N0")</span>
-                        <div class="chart-bar @(Model.ChartValues[i] == 0 ? "dim" : "")"
-                             style="height:@(Math.Max(pct, 3))%"></div>
-                        <span class="chart-month">@Model.ChartLabels[i]</span>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="flex items-center gap-2 font-medium" style="color:var(--ink)">
+                            <i data-lucide="@s.Item3" style="width:15px;height:15px;color:var(--muted2)"></i>@s.Item1
+                        </span>
+                        <span class="font-semibold">@s.Item2.ToString("N0")</span>
                     </div>
                 }
+            </div>
+            <div class="text-xs text-muted2 mt-4 pt-3" style="border-top:1px solid var(--line)">
+                Revenue and spending figures are visible to Admin and Manager only.
             </div>
         }
     </div>
 
-    <!-- Calendar + Inventory health (right, 1 col) -->
+    <!-- Right: calendar + inventory health -->
     <div class="flex flex-col gap-4">
         <div class="card card-pad">
             <div class="cal-head">
@@ -83,11 +140,15 @@
                 </div>
             </div>
             <div class="cal-grid" id="calGrid"></div>
+            <div class="text-xs text-muted2 mt-2">Dots mark days with orders · click a day to filter Orders.</div>
         </div>
 
-        <!-- Inventory health / upcoming expiry panel -->
+        <!-- Inventory health panel -->
         <div class="card card-pad">
-            <div class="card-title mb-3">Inventory Health</div>
+            <div class="flex items-center justify-between mb-3">
+                <div class="card-title">Inventory Health</div>
+                <a asp-controller="Inventory" asp-action="Index" class="text-xs font-semibold" style="color:var(--leaf)">View all →</a>
+            </div>
             @if (Model.LowStockPreview.Count == 0)
             {
                 <div class="text-sm text-muted2">All stock levels are healthy.</div>
@@ -98,24 +159,256 @@
                     @foreach (var item in Model.LowStockPreview)
                     {
                         <li class="flex items-center justify-between text-sm">
-                            <span class="font-medium" style="color:var(--ink)">@item.Name</span>
+                            <a asp-controller="Inventory" asp-action="Index" class="font-medium" style="color:var(--ink)">@item.Name</a>
                             <span class="text-muted2 text-xs">@item.InStock.ToString("0.##") / @item.ReorderLevel.ToString("0.##") @item.Unit</span>
                         </li>
                     }
                 </ul>
-                <div class="text-xs text-muted2 mt-3 pt-3" style="border-top:1px solid var(--line)">
-                    Expiry tracking arrives with the Inventory module (Phase 6).
+                @if (Model.LowStockTotal > Model.LowStockPreview.Count)
+                {
+                    <div class="text-xs text-muted2 mt-3">+ @((Model.LowStockTotal - Model.LowStockPreview.Count).ToString("N0")) more low-stock items</div>
+                }
+            }
+            @if (Model.IsManager && Model.TotalStockValue.HasValue)
+            {
+                <div class="flex items-center justify-between text-xs mt-3 pt-3" style="border-top:1px solid var(--line)">
+                    <span class="text-muted2">Total stock value</span>
+                    <span class="font-semibold" style="color:var(--ink)">Rs @Model.TotalStockValue.Value.ToString("N0")</span>
                 </div>
             }
         </div>
     </div>
 </div>
 
+@if (Model.IsManager)
+{
+    <!-- ===== Orders overview + top recipes ===== -->
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
+        <div class="card card-pad">
+            <div class="card-title mb-4">Orders by Status</div>
+            <div class="space-y-2.5">
+                @foreach (var s in new[] {
+                    ("Pending", Model.PendingOrders), ("Preparing", Model.PreparingOrders),
+                    ("Completed", Model.CompletedOrders), ("Cancelled", Model.CancelledOrders) })
+                {
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="flex items-center gap-2 font-medium" style="color:var(--ink)">
+                            <partial name="_StatusPill" model="@s.Item1" />
+                        </span>
+                        <span class="font-semibold">@s.Item2.ToString("N0")</span>
+                    </div>
+                }
+            </div>
+            <div class="grid grid-cols-2 gap-3 mt-4 pt-3" style="border-top:1px solid var(--line)">
+                <div>
+                    <div class="stat-label">Avg order value</div>
+                    <div class="stat-value" style="font-size:1.15rem">Rs @(Model.AvgOrderValue ?? 0m).ToString("N0")</div>
+                    <div class="text-xs text-muted2">Completed only</div>
+                </div>
+                <div>
+                    <div class="stat-label">Total orders</div>
+                    <div class="stat-value" style="font-size:1.15rem">@Model.TotalOrders.ToString("N0")</div>
+                    <div class="text-xs text-muted2">In this range</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-pad xl:col-span-2">
+            <div class="card-title mb-4">Top Recipes</div>
+            @if (Model.TopRecipesByQty.Count == 0)
+            {
+                <partial name="_EmptyState" model='new EmptyStateModel("No sales yet", "Top recipes appear once orders are placed.", "chef-hat")' />
+            }
+            else
+            {
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <div class="text-xs font-semibold text-muted2 uppercase tracking-wide mb-2">By quantity sold</div>
+                        <ul class="space-y-2">
+                            @foreach (var r in Model.TopRecipesByQty)
+                            {
+                                <li class="flex items-center justify-between text-sm">
+                                    <a asp-controller="Recipes" asp-action="Details" asp-route-id="@r.RecipeId" class="font-medium" style="color:var(--ink)">@r.Name</a>
+                                    <span class="text-muted2 text-xs">@r.QuantitySold sold</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="text-xs font-semibold text-muted2 uppercase tracking-wide mb-2">By revenue</div>
+                        <ul class="space-y-2">
+                            @foreach (var r in Model.TopRecipesByRevenue)
+                            {
+                                <li class="flex items-center justify-between text-sm">
+                                    <span class="font-medium" style="color:var(--ink)">@r.Name</span>
+                                    <span class="font-semibold">Rs @r.Revenue.ToString("N0")</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+                <div class="text-xs text-muted2 mt-3 pt-3" style="border-top:1px solid var(--line)">
+                    Counts non-cancelled orders in this range.
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ===== Purchases, suppliers, customers ===== -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+        <div class="card card-pad">
+            <div class="flex items-center justify-between mb-3">
+                <div class="card-title">Purchases</div>
+                <a asp-controller="Purchases" asp-action="Index" class="text-xs font-semibold" style="color:var(--leaf)">View all →</a>
+            </div>
+            <div class="space-y-2 text-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-muted2">Awaiting receipt</span>
+                    <span class="font-semibold">@(Model.PurchasesAwaitingCount ?? 0) · Rs @((Model.PurchasesAwaitingValue ?? 0m).ToString("N0"))</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-muted2">Received in range</span>
+                    <span class="font-semibold">@(Model.PurchasesReceivedCount ?? 0) · Rs @((Model.PurchasesReceivedSpent ?? 0m).ToString("N0"))</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-muted2">Active suppliers</span>
+                    <span class="font-semibold">@(Model.ActiveSuppliers ?? 0)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-pad">
+            <div class="flex items-center justify-between mb-3">
+                <div class="card-title">Top Suppliers</div>
+                <a asp-controller="Suppliers" asp-action="Index" class="text-xs font-semibold" style="color:var(--leaf)">View all →</a>
+            </div>
+            @if (Model.TopSuppliers.Count == 0)
+            {
+                <div class="text-sm text-muted2">No received purchases in this range.</div>
+            }
+            else
+            {
+                <ul class="space-y-2">
+                    @foreach (var s in Model.TopSuppliers)
+                    {
+                        <li class="flex items-center justify-between text-sm">
+                            <a asp-controller="Suppliers" asp-action="Details" asp-route-id="@s.SupplierId" class="font-medium" style="color:var(--ink)">@s.Name</a>
+                            <span class="text-muted2 text-xs">Rs @s.Spent.ToString("N0") · @s.PurchaseCount purchase(s)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <div class="card card-pad">
+            <div class="flex items-center justify-between mb-3">
+                <div class="card-title">Customers</div>
+                <a asp-controller="Customers" asp-action="Index" class="text-xs font-semibold" style="color:var(--leaf)">View all →</a>
+            </div>
+            <div class="space-y-2 text-sm mb-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-muted2">Total customers</span>
+                    <span class="font-semibold">@(Model.TotalCustomers ?? 0)</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-muted2">Ordered in range</span>
+                    <span class="font-semibold">@(Model.CustomersWithOrders ?? 0)</span>
+                </div>
+            </div>
+            @if (Model.TopCustomers.Count == 0)
+            {
+                <div class="text-sm text-muted2">No completed orders in this range.</div>
+            }
+            else
+            {
+                <ul class="space-y-2">
+                    @foreach (var c in Model.TopCustomers)
+                    {
+                        <li class="flex items-center justify-between text-sm">
+                            <a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId" class="font-medium" style="color:var(--ink)">@c.Name</a>
+                            <span class="text-muted2 text-xs">Rs @c.Spent.ToString("N0") · @c.OrderCount order(s)</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+}
+
+<!-- ===== Inventory detail: low stock + recent movements (manager+) ===== -->
+<div class="grid grid-cols-1 @(Model.IsManager ? "xl:grid-cols-2" : "") gap-4 mb-5">
+    <div class="card">
+        <div class="flex items-center justify-between px-5 pt-4 pb-2">
+            <div class="card-title">Low Stock</div>
+            <a asp-controller="Inventory" asp-action="Index" class="text-sm font-semibold" style="color:var(--leaf)">View all →</a>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Ingredient</th><th>In stock</th><th>Reorder at</th></tr></thead>
+                <tbody>
+                    @if (Model.LowStockPreview.Count == 0)
+                    {
+                        <tr><td colspan="3"><partial name="_EmptyState" model='new EmptyStateModel("Stock healthy", "No ingredients are below reorder level.", "package-check")' /></td></tr>
+                    }
+                    @foreach (var item in Model.LowStockPreview)
+                    {
+                        <tr>
+                            <td class="font-medium">@item.Name</td>
+                            <td>@item.InStock.ToString("0.##") @item.Unit</td>
+                            <td class="text-muted2">@item.ReorderLevel.ToString("0.##") @item.Unit</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.IsManager)
+    {
+    <div class="card">
+        <div class="flex items-center justify-between px-5 pt-4 pb-2">
+            <div class="card-title">Recent Stock Movements</div>
+            <a asp-controller="Inventory" asp-action="History" class="text-sm font-semibold" style="color:var(--leaf)">View all →</a>
+        </div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Ingredient</th><th>Type</th><th class="text-right">Qty</th><th>When</th></tr></thead>
+                <tbody>
+                    @if (Model.RecentMovements.Count == 0)
+                    {
+                        <tr><td colspan="4"><partial name="_EmptyState" model='new EmptyStateModel("No movements yet", "Stock transactions will appear here.", "history")' /></td></tr>
+                    }
+                    @foreach (var m in Model.RecentMovements)
+                    {
+                        var typeLabel = m.Type switch
+                        {
+                            "Purchase" => "Stock In",
+                            "Sale" => "Stock Out",
+                            "Adjustment" => "Adjustment",
+                            "Wastage" => "Wastage",
+                            _ => m.Type
+                        };
+                        <tr>
+                            <td class="font-medium">@m.IngredientName</td>
+                            <td class="text-muted2">@typeLabel</td>
+                            <td class="text-right font-semibold">@m.Quantity.ToString("0.##")</td>
+                            <td class="text-muted2">@m.CreatedAt.ToString("MMM d, h:mm tt")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    }
+</div>
+
 <!-- ===== Recent Orders ===== -->
 <div class="card">
     <div class="flex items-center justify-between px-5 pt-4 pb-2">
         <div class="card-title">Recent Orders</div>
-        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Orders"
+        <a asp-controller="Orders" asp-action="Index"
+           asp-route-dateFrom="@Model.RangeStart.ToString("yyyy-MM-dd")"
+           asp-route-dateTo="@Model.RangeEnd.ToString("yyyy-MM-dd")"
            class="text-sm font-semibold" style="color:var(--leaf)">View all →</a>
     </div>
     <div class="table-wrap">
@@ -142,7 +435,9 @@
                 @foreach (var o in Model.RecentOrders)
                 {
                     <tr>
-                        <td class="font-semibold">#@o.Id.ToString("D4")</td>
+                        <td class="font-semibold">
+                            <a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" style="color:var(--leaf)">#@o.Id.ToString("D4")</a>
+                        </td>
                         <td>@o.CustomerName</td>
                         <td class="text-muted2">@o.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
                         <td>@o.ItemCount item(s)</td>

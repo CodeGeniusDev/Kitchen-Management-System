@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Claims;
 using KitchenManagementSystem.Data;
+using KitchenManagementSystem.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,115 +13,39 @@ namespace KitchenManagementSystem.Controllers;
 public class HomeController : Controller
 {
     private readonly KitchenDbContext _db;
+    private readonly IDashboardService _dashboard;
 
-    public HomeController(KitchenDbContext db)
+    public HomeController(KitchenDbContext db, IDashboardService dashboard)
     {
         _db = db;
+        _dashboard = dashboard;
     }
 
-    // Dashboard - real data from MySQL where the schema supports it.
-    // If the database is unreachable the page still renders with zeros
-    // instead of crashing (useful during early development).
-    public async Task<IActionResult> Index(string range = "month")
+    // Dashboard - every number comes from DashboardService scoped to the
+    // selected range. Admin/Manager see everything; Staff gets only what
+    // they are allowed to open (the service never queries hidden data).
+    public async Task<IActionResult> Index(
+        string range = "month", DateTime? from = null, DateTime? to = null)
     {
-        var vm = new DashboardViewModel { DateRange = range };
+        var isManager = User.IsInRole("Admin") || User.IsInRole("Manager");
 
+        DashboardViewModel vm;
         try
         {
-            // ---- Date filter for revenue / order count ----
-            var now = DateTime.UtcNow;
-            var start = range switch
-            {
-                "day" => now.Date,
-                "week" => now.Date.AddDays(-6),
-                "year" => new DateTime(now.Year, 1, 1),
-                _ => new DateTime(now.Year, now.Month, 1) // "month" default
-            };
-
-            var filteredOrders = _db.Orders.Where(o => o.OrderDate >= start);
-
-            // Revenue excludes cancelled orders (same rule as Orders page).
-            vm.TotalRevenue = await filteredOrders
-                .Where(o => o.Status != OrderStatus.Cancelled)
-                .SumAsync(o => o.TotalAmount);
-            vm.TotalOrders = await filteredOrders.CountAsync();
-            vm.TotalIngredients = await _db.Ingredients.CountAsync(i => i.IsActive);
-
-            // Low stock: active ingredients whose total stock <= reorder level
-            vm.LowStockPreview = await _db.Ingredients
-                .Where(i => i.IsActive)
-                .Select(i => new
-                {
-                    i.Name,
-                    i.Unit,
-                    i.ReorderLevel,
-                    // COALESCE: ingredients with no inventory row count as stock 0
-                    InStock = i.Inventories.Sum(inv => (decimal?)inv.QuantityInStock) ?? 0m
-                })
-                .Where(x => x.InStock <= x.ReorderLevel)
-                .OrderBy(x => x.InStock - x.ReorderLevel)
-                .Take(5)
-                .Select(x => new LowStockRow
-                {
-                    Name = x.Name,
-                    Unit = x.Unit,
-                    InStock = x.InStock,
-                    ReorderLevel = x.ReorderLevel
-                })
-                .ToListAsync();
-
-            // ---- Chart: last 6 months of order totals ----
-            var sixMonthsAgo = new DateTime(now.Year, now.Month, 1).AddMonths(-5);
-            var monthly = await _db.Orders
-                .Where(o => o.OrderDate >= sixMonthsAgo && o.Status != OrderStatus.Cancelled)
-                .GroupBy(o => new { o.OrderDate.Year, o.OrderDate.Month })
-                .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(o => o.TotalAmount) })
-                .ToListAsync();
-
-            for (var m = sixMonthsAgo; m <= now; m = m.AddMonths(1))
-            {
-                vm.ChartLabels.Add(m.ToString("MMM"));
-                vm.ChartValues.Add(monthly
-                    .Where(x => x.Year == m.Year && x.Month == m.Month)
-                    .Sum(x => x.Total));
-            }
-
-            // ---- Recent orders (latest 6) ----
-            vm.RecentOrders = await _db.Orders
-                .Include(o => o.Customer)
-                .Include(o => o.OrderItems)
-                .OrderByDescending(o => o.OrderDate)
-                .Take(6)
-                .Select(o => new RecentOrderRow
-                {
-                    Id = o.Id,
-                    CustomerName = o.Customer != null ? o.Customer.Name : "Walk-in",
-                    OrderDate = o.OrderDate,
-                    ItemCount = o.OrderItems.Count,
-                    TotalAmount = o.TotalAmount,
-                    Status = o.Status.ToString()
-                })
-                .ToListAsync();
-
-            // ---- Calendar dots: all order dates ----
-            vm.OrderDates = await _db.Orders
-                .Select(o => o.OrderDate.ToString("yyyy-MM-dd"))
-                .Distinct()
-                .ToListAsync();
+            vm = await _dashboard.GetDashboardAsync(range, from, to, isManager);
         }
         catch (Exception)
         {
             // DB unavailable - render page with empty data.
+            vm = new DashboardViewModel { DateRange = range };
         }
 
-        // Low stock TOTAL count (independent of the top-5 preview list)
-        try
+        // Echo the resolved custom dates back so the range picker stays filled.
+        if (vm.DateRange == "custom" && from.HasValue && to.HasValue)
         {
-            vm.LowStockTotal = await _db.Ingredients
-                .Where(i => i.IsActive)
-                .CountAsync(i => (i.Inventories.Sum(inv => (decimal?)inv.QuantityInStock) ?? 0m) <= i.ReorderLevel);
+            ViewBag.CustomFrom = from.Value.ToString("yyyy-MM-dd");
+            ViewBag.CustomTo = to.Value.ToString("yyyy-MM-dd");
         }
-        catch (Exception) { vm.LowStockTotal = 0; }
 
         return View(vm);
     }

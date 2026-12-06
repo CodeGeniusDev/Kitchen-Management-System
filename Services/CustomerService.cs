@@ -55,7 +55,8 @@ public class CustomerService : ICustomerService
             {
                 CustomerId = g.Key,
                 OrderCount = g.Count(),
-                TotalSpent = g.Sum(x => x.TotalAmount),
+                // Spending = Completed orders only (OrderMetrics revenue rule).
+                TotalSpent = g.Where(x => x.Status == OrderStatus.Completed).Sum(x => (decimal?)x.TotalAmount) ?? 0m,
                 LastOrderDate = g.Max(x => (DateTime?)x.OrderDate)
             });
 
@@ -128,7 +129,10 @@ public class CustomerService : ICustomerService
             .Select(g => new
             {
                 Count = g.Count(),
-                Total = g.Sum(o => o.TotalAmount),
+                // Spending + average = Completed orders only (OrderMetrics).
+                CompletedCount = g.Count(o => o.Status == OrderStatus.Completed),
+                Total = g.Where(o => o.Status == OrderStatus.Completed)
+                         .Sum(o => (decimal?)o.TotalAmount) ?? 0m,
                 Last = g.Max(o => (DateTime?)o.OrderDate)
             }).FirstOrDefaultAsync();
 
@@ -148,12 +152,13 @@ public class CustomerService : ICustomerService
             }).ToListAsync();
 
         var count = agg?.Count ?? 0;
+        var completedCount = agg?.CompletedCount ?? 0;
         return new CustomerDetails
         {
             Customer = customer,
             OrderCount = count,
             TotalSpent = agg?.Total ?? 0m,
-            AverageOrderValue = count > 0 ? (agg?.Total ?? 0m) / count : 0m,
+            AverageOrderValue = completedCount > 0 ? (agg?.Total ?? 0m) / completedCount : 0m,
             LastOrderDate = agg?.Last,
             Orders = orders,
             OrdersTotalCount = ordersTotal,

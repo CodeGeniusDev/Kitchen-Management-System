@@ -52,14 +52,18 @@
         if (!calGrid || calGrid.dataset.kmInit === '1') return;
         calGrid.dataset.kmInit = '1';
 
-        const dataEl = document.getElementById('km-dash-data');
-        let orderDates = new Set();
-        if (dataEl) {
-            try {
-                const data = JSON.parse(dataEl.textContent);
-                orderDates = new Set(data.orderDates || []);
-            } catch (err) { /* ignore bad JSON */ }
+        function refreshOrderDates() {
+            orderDates = new Set();
+            // Re-query every time: #km-dash-data is replaced on each HTMX swap.
+            const el = document.getElementById('km-dash-data');
+            if (el) {
+                try {
+                    const data = JSON.parse(el.textContent);
+                    orderDates = new Set(data.orderDates || []);
+                } catch (err) { /* ignore bad JSON */ }
+            }
         }
+        refreshOrderDates();
 
         const calPrev = document.getElementById('calPrev');
         const calNext = document.getElementById('calNext');
@@ -73,6 +77,7 @@
         const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
         function render() {
+            refreshOrderDates(); // km-dash-data is replaced on every HTMX swap
             const y = viewDate.getFullYear();
             const m = viewDate.getMonth();
             if (calTitle) calTitle.textContent = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -101,7 +106,13 @@
         calGrid.addEventListener('click', (e) => {
             const btn = e.target.closest('.cal-day');
             if (!btn) return;
-            selected = new Date(btn.dataset.date + 'T00:00:00');
+            const key = btn.dataset.date;
+            // Days with orders link straight to the Orders list filtered to that date.
+            if (orderDates.has(key)) {
+                window.location.href = '/Orders?dateFrom=' + key + '&dateTo=' + key;
+                return;
+            }
+            selected = new Date(key + 'T00:00:00');
             if (dateLabel) {
                 dateLabel.textContent = selected.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
             }

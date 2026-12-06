@@ -30,7 +30,7 @@
     <partial name="_StatCard" model='new StatCardModel("Pending", summary?.PendingCount.ToString() ?? "0", "clock", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("In Progress", summary?.PreparingCount.ToString() ?? "0", "chef-hat", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Completed", summary?.CompletedCount.ToString() ?? "0", "check-circle", false, null)' />
-    <partial name="_StatCard" model='new StatCardModel("Revenue", "Rs " + (summary?.Revenue ?? 0m).ToString("N2"), "banknote", false, "Excludes cancelled")' />
+    <partial name="_StatCard" model='new StatCardModel("Revenue", "Rs " + (summary?.Revenue ?? 0m).ToString("N2"), "banknote", false, "Completed orders only · pipeline Rs " + (summary?.InPipelineValue ?? 0m).ToString("N0"))' />
 </div>
 
 <!-- Filters -->
