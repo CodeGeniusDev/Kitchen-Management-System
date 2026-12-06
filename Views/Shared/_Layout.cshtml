@@ -87,9 +87,9 @@
                     <i data-lucide="receipt"></i> Orders
                     <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Customers">
+                <a class="nav-link @(currentController == "Customers" ? "active" : "")"
+                   asp-controller="Customers" asp-action="Index">
                     <i data-lucide="users"></i> Customers
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Reports">
                     <i data-lucide="chart-column"></i> Reports

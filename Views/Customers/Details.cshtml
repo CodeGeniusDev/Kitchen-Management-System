@@ -1,0 +1,126 @@
+@model KitchenManagementSystem.Services.CustomerDetails
+@{
+    var c = Model.Customer;
+    ViewData["Title"] = c.Name;
+    var canManage = ViewBag.CanManage as bool? ?? false;
+    var ordersPage = Model.OrdersPage;
+    var ordersPages = (int)Math.Ceiling(Model.OrdersTotalCount / (double)Model.OrdersPageSize);
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="flex items-center justify-between mb-5">
+    <div>
+        <h1 class="text-xl font-bold" style="color:var(--ink)">@c.Name</h1>
+        <p class="text-sm text-muted2 mt-0.5">Customer #@c.Id</p>
+    </div>
+    <div class="flex items-center gap-2">
+        <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
+        @if (canManage)
+        {
+            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-outline"><i data-lucide="pencil"></i> Edit</a>
+            <a asp-action="Delete" asp-route-id="@c.Id" class="btn btn-outline" style="color:var(--danger);border-color:#EFC4C4;"><i data-lucide="trash-2"></i> Delete</a>
+        }
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <!-- Info -->
+    <div class="card card-pad">
+        <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Contact</h2>
+        <dl class="text-sm flex flex-col gap-2">
+            <div class="flex justify-between gap-3"><dt class="text-muted2 shrink-0">Phone</dt><dd class="text-right">@(c.Phone ?? "—")</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-muted2 shrink-0">Email</dt><dd class="text-right break-all">@(c.Email ?? "—")</dd></div>
+            <div class="pt-2" style="border-top:1px solid var(--line)">
+                <dt class="text-muted2 mb-1">Address</dt>
+                <dd>@(c.Address ?? "—")</dd>
+            </div>
+        </dl>
+    </div>
+
+    <!-- Order summary -->
+    <div class="card card-pad lg:col-span-2">
+        <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Order Summary</h2>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+                <div class="label">Orders</div>
+                <div class="text-2xl font-bold" style="color:var(--ink)">@Model.OrderCount</div>
+            </div>
+            <div>
+                <div class="label">Total Spent</div>
+                <div class="text-2xl font-bold" style="color:var(--ink)">@Model.TotalSpent.ToString("N2")</div>
+            </div>
+            <div>
+                <div class="label">Avg Order</div>
+                <div class="text-2xl font-bold" style="color:var(--ink)">@Model.AverageOrderValue.ToString("N2")</div>
+            </div>
+            <div>
+                <div class="label">Last Order</div>
+                <div class="text-2xl font-bold" style="color:var(--ink)">@(Model.LastOrderDate?.ToString("yyyy-MM-dd") ?? "—")</div>
+            </div>
+        </div>
+        @if (Model.OrderCount == 0)
+        {
+            <p class="text-sm text-muted2 mt-4 mb-0">This customer has no orders yet.</p>
+        }
+    </div>
+</div>
+
+<!-- Order history (read-only; order pages arrive in Phase 10) -->
+<div class="card mt-5">
+    <div class="px-5 py-3" style="border-bottom:1px solid var(--line)">
+        <h2 class="text-base font-bold" style="color:var(--ink)">Order History</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Order #</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th class="text-right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Orders.Any())
+                {
+                    <tr>
+                        <td colspan="4">
+                            <partial name="_EmptyState" model='new EmptyStateModel("No orders yet", "This customer has not placed any orders.", "receipt")' />
+                        </td>
+                    </tr>
+                }
+                @foreach (var o in Model.Orders)
+                {
+                    <tr>
+                        <td class="font-semibold">#@o.Id</td>
+                        <td class="whitespace-nowrap">@o.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td><partial name="_StatusPill" model="@o.Status.ToString()" /></td>
+                        <td class="text-right font-semibold">@o.TotalAmount.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (ordersPages > 1)
+    {
+        <div class="flex items-center justify-between px-5 py-3" style="border-top:1px solid var(--line)">
+            <span class="text-sm text-muted2">@Model.OrdersTotalCount order(s)</span>
+            <nav class="pagination" aria-label="Order history pages">
+                <a class="page-btn @(ordersPage <= 1 ? "disabled" : "")"
+                   asp-action="Details" asp-route-id="@c.Id" asp-route-ordersPage="@(ordersPage - 1)">
+                    <i data-lucide="chevron-left" style="width:15px;height:15px;"></i>
+                </a>
+                @for (int i = 1; i <= ordersPages; i++)
+                {
+                    <a class="page-btn @(i == ordersPage ? "active" : "")"
+                       asp-action="Details" asp-route-id="@c.Id" asp-route-ordersPage="@i">@i</a>
+                }
+                <a class="page-btn @(ordersPage >= ordersPages ? "disabled" : "")"
+                   asp-action="Details" asp-route-id="@c.Id" asp-route-ordersPage="@(ordersPage + 1)">
+                    <i data-lucide="chevron-right" style="width:15px;height:15px;"></i>
+                </a>
+            </nav>
+        </div>
+    }
+</div>

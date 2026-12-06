@@ -1,0 +1,50 @@
+@model KitchenManagementSystem.Models.Customer
+@{
+    ViewData["Title"] = $"Delete Customer";
+    var orderCount = ViewBag.OrderCount as int? ?? 0;
+    var canManage = ViewBag.CanManage as bool? ?? false;
+    var blocked = orderCount > 0;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Delete Customer</h1>
+</div>
+
+<div class="card card-pad" style="max-width:640px;">
+    @if (blocked)
+    {
+        <div class="alert alert-error mb-4">
+            <strong>Cannot delete this customer.</strong>
+            They have <strong>@orderCount order(s)</strong> in their history. Customers with orders cannot be removed from the system.
+        </div>
+        <p class="text-sm mb-4" style="color:var(--muted)">
+            The Customers table has no active/inactive flag, so deactivation is not possible without a schema change.
+        </p>
+    }
+    else
+    {
+        <p class="text-sm mb-1" style="color:var(--ink)">
+            Are you sure you want to delete <strong>@Model.Name</strong>?
+        </p>
+        <ul class="text-sm mb-4 list-disc pl-5" style="color:var(--muted)">
+            <li>This customer has no orders</li>
+            <li>Their contact details will be permanently removed</li>
+        </ul>
+        <p class="text-sm mb-4" style="color:var(--muted)">This action cannot be undone.</p>
+    }
+
+    <div class="flex gap-2">
+        @if (!blocked && canManage)
+        {
+            <form method="post" asp-action="DeleteConfirmed" asp-route-id="@Model.Id">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm" style="background:var(--danger);color:#fff;">
+                    <i data-lucide="trash-2"></i> Yes, Delete Customer
+                </button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline">@(blocked ? "Back to Customers" : "Cancel")</a>
+    </div>
+</div>

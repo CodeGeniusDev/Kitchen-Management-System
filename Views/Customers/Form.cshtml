@@ -1,0 +1,56 @@
+@model KitchenManagementSystem.Models.CustomerFormModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit Customer" : "New Customer";
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">@ViewData["Title"]</h1>
+    <p class="text-sm text-muted2 mt-1">@(isEdit ? "Update this customer's details." : "Add a new customer to the system.")</p>
+</div>
+
+<form method="post" class="card card-pad" style="max-width:640px;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <div class="flex flex-col gap-4">
+        <div>
+            <label asp-for="Name" class="label"></label>
+            <input asp-for="Name" class="input" maxlength="150" placeholder="e.g. Ali Khan" />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label asp-for="Phone" class="label"></label>
+                <input asp-for="Phone" class="input" maxlength="30" placeholder="0300-1234567" />
+                <span asp-validation-for="Phone" class="field-error"></span>
+            </div>
+            <div>
+                <label asp-for="Email" class="label"></label>
+                <input asp-for="Email" type="email" class="input" maxlength="150" placeholder="name@example.com" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+        </div>
+        <div>
+            <label asp-for="Address" class="label"></label>
+            <textarea asp-for="Address" class="textarea" rows="3" placeholder="Street, city"></textarea>
+            <span asp-validation-for="Address" class="field-error"></span>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-error mt-4">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <div class="flex gap-2 pt-4">
+        <button type="submit" class="btn btn-success">
+            <i data-lucide="@(isEdit ? "check" : "plus")"></i> @(isEdit ? "Save Changes" : "Create Customer")
+        </button>
+        <a asp-action="Index" class="btn btn-outline">Cancel</a>
+    </div>
+</form>
