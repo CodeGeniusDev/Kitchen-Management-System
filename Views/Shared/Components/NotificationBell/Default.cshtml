@@ -1,0 +1,37 @@
+@model KitchenManagementSystem.Services.NotificationCenter
+@{
+    var count = Model.TotalCount;
+}
+<div class="dropdown" id="notifDropdown">
+    <button class="icon-btn" data-dropdown-toggle aria-label="Notifications">
+        <i data-lucide="bell"></i>
+        @if (count > 0)
+        {
+            <span class="badge-count" style="position:absolute;top:2px;right:2px;">@count</span>
+        }
+        else
+        {
+            <span class="dot" style="display:none;"></span>
+        }
+    </button>
+    <div class="dropdown-menu" style="min-width:280px;" role="menu" aria-label="Notifications">
+        <div class="px-3 py-2 text-xs font-semibold uppercase" style="color:var(--muted);letter-spacing:.05em;">Notifications</div>
+        @if (count == 0)
+        {
+            <div class="px-3 py-6 text-center text-sm" style="color:var(--muted)">
+                <i data-lucide="bell-off" style="width:22px;height:22px;display:block;margin:0 auto 8px;"></i>
+                No new notifications
+            </div>
+        }
+        else
+        {
+            @foreach (var item in Model.Items)
+            {
+                <a href="@item.Href" class="flex items-start gap-2.5 px-3 py-2.5 text-sm hover:bg-app" role="menuitem">
+                    <i data-lucide="@item.Icon" style="width:16px;height:16px;margin-top:2px;flex-shrink:0;color:var(--leaf);"></i>
+                    <span style="color:var(--ink);">@item.Text</span>
+                </a>
+            }
+        }
+    </div>
+</div>

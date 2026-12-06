@@ -1,0 +1,140 @@
+@{
+    ViewData["Title"] = "Help Center";
+    var isManager = (bool)(ViewBag.IsManager ?? false);
+    var isAdmin = (bool)(ViewBag.IsAdmin ?? false);
+}
+
+<div class="max-w-4xl mx-auto">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-ink">Help Center</h1>
+        <p class="text-sm text-muted mt-1">Quick answers for everyday tasks. Use the box below to filter topics.</p>
+    </div>
+
+    <div class="mb-6 relative max-w-md">
+        <i data-lucide="search" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4" style="color:var(--muted);"></i>
+        <input type="search" id="helpFilter" placeholder="Filter help topics…" aria-label="Filter help topics"
+               class="w-full rounded-lg border border-line bg-white pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+    </div>
+
+    <div id="helpTopics" class="space-y-4">
+
+        <section class="help-card bg-white border border-line rounded-2xl shadow-sm p-6" data-search="order take create walk-in customer pending preparing completed cancel">
+            <h2 class="text-lg font-semibold text-ink mb-2 flex items-center gap-2"><i data-lucide="receipt" class="w-5 h-5" style="color:var(--leaf);"></i> Taking an order</h2>
+            <ol class="list-decimal list-inside text-sm text-ink/80 space-y-1.5">
+                <li>Open <strong>Orders → New Order</strong> (managers) or use the quick order flow your role allows.</li>
+                <li>Pick a customer or leave it as <strong>Walk-in</strong>.</li>
+                <li>Add recipe lines with quantities. Prices come from the recipe's selling price.</li>
+                <li>Save. The order starts as <strong>Pending</strong> and its total is the sum of line totals.</li>
+                <li>Move it <strong>Pending → Preparing → Completed</strong>. Stock is deducted once, when it moves to Preparing.</li>
+                <li>Cancelling a Pending order only changes its status. Cancelling a Preparing order restores the deducted stock automatically.</li>
+            </ol>
+        </section>
+
+        <section class="help-card bg-white border border-line rounded-2xl shadow-sm p-6" data-search="stock deduct restore inventory low reorder adjustment wastage">
+            <h2 class="text-lg font-semibold text-ink mb-2 flex items-center gap-2"><i data-lucide="package" class="w-5 h-5" style="color:var(--leaf);"></i> How stock moves</h2>
+            <ul class="text-sm text-ink/80 space-y-1.5 list-disc list-inside">
+                <li><strong>Orders</strong> deduct ingredients automatically (Pending → Preparing). Cancelling restores them.</li>
+                <li><strong>Purchases</strong> add stock when marked <em>Received</em> — each item becomes a stock-in transaction.</li>
+                <li><strong>Stock In</strong> is for manual additions (e.g. opening stock, found stock). Give a reason in the notes.</li>
+                <li><strong>Stock Out</strong> is for manual removals (e.g. staff meals, breakage).</li>
+                <li><strong>Adjustment</strong> corrects a quantity up or down. Negative adjustments reduce stock; the reference keeps the audit trail.</li>
+                <li>An ingredient at or below its <strong>reorder level</strong> shows as Low stock on the dashboard, Inventory page and the bell icon.</li>
+            </ul>
+        </section>
+
+        <section class="help-card bg-white border border-line rounded-2xl shadow-sm p-6" data-search="purchase receive supplier ordered invoice">
+            <h2 class="text-lg font-semibold text-ink mb-2 flex items-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5" style="color:var(--leaf);"></i> Receiving a purchase</h2>
+            <ol class="list-decimal list-inside text-sm text-ink/80 space-y-1.5">
+                <li>Create the purchase with supplier, date and item lines — it starts as <strong>Ordered</strong>.</li>
+                <li>When the delivery arrives, open the purchase and click <strong>Receive</strong>.</li>
+                <li>Receiving adds each item's quantity to inventory in one step and records stock-in transactions. It cannot be undone, so check quantities first.</li>
+                <li>Ordered purchases still awaiting delivery appear in the bell icon (managers only).</li>
+            </ol>
+        </section>
+
+        @if (isManager)
+        {
+            <section class="help-card bg-white border border-line rounded-2xl shadow-sm p-6" data-search="reports dashboard revenue completed pipeline analytics export print csv">
+                <h2 class="text-lg font-semibold text-ink mb-2 flex items-center gap-2"><i data-lucide="chart-column" class="w-5 h-5" style="color:var(--leaf);"></i> Dashboard &amp; Reports</h2>
+                <ul class="text-sm text-ink/80 space-y-1.5 list-disc list-inside">
+                    <li><strong>Revenue</strong> counts <em>Completed</em> orders only. Pending + Preparing orders are "in pipeline" and are never counted as revenue.</li>
+                    <li>Use the range pills (Today / Week / Month / Year / Custom) — everything on the dashboard follows the selected range.</li>
+                    <li><strong>Reports</strong> offers Inventory, Purchases, Orders, Stock-In and Stock-Out with filters, print and CSV export. Filters stay in the URL so you can bookmark a report.</li>
+                    <li>Print gives a clean A4 report with title, filters and who generated it. CSV exports all matching rows, not just the page you see.</li>
+                </ul>
+            </section>
+        }
+
+        <section class="help-card bg-white border border-line rounded-2xl shadow-sm p-6" data-search="roles permissions admin manager staff access what can do">
+            <h2 class="text-lg font-semibold text-ink mb-2 flex items-center gap-2"><i data-lucide="user-cog" class="w-5 h-5" style="color:var(--leaf);"></i> What each role can do</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-xs uppercase" style="color:var(--muted);">
+                            <th class="pb-2 font-semibold">Area</th>
+                            <th class="pb-2 font-semibold">Staff</th>
+                            <th class="pb-2 font-semibold">Manager</th>
+                            <th class="pb-2 font-semibold">Admin</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-ink/80">
+                        <tr class="border-t border-line"><td class="py-2">View dashboard, inventory, orders, recipes, customers, suppliers, purchases</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                        <tr class="border-t border-line"><td class="py-2">Create/edit orders, stock in/out/adjust</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                        <tr class="border-t border-line"><td class="py-2">Manage purchases, recipes, ingredients, customers, suppliers</td><td>—</td><td>✓</td><td>✓</td></tr>
+                        <tr class="border-t border-line"><td class="py-2">Reports (all 5 + CSV export)</td><td>3 reports, no money, no export</td><td>✓</td><td>✓</td></tr>
+                        <tr class="border-t border-line"><td class="py-2">User management, application settings</td><td>—</td><td>—</td><td>✓</td></tr>
+                        <tr class="border-t border-line"><td class="py-2">Notification bell: purchases awaiting receipt</td><td>—</td><td>✓</td><td>✓</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="help-card bg-white border border-line rounded-2xl shadow-sm p-6" data-search="settings profile password account security help contact support">
+            <h2 class="text-lg font-semibold text-ink mb-2 flex items-center gap-2"><i data-lucide="settings" class="w-5 h-5" style="color:var(--leaf);"></i> Account &amp; settings</h2>
+            <ul class="text-sm text-ink/80 space-y-1.5 list-disc list-inside">
+                <li><strong>Settings → Profile</strong>: update your name and email. Changing email asks for your current password.</li>
+                <li><strong>Settings → Security</strong>: change your password. You stay signed in; other sessions are signed out.</li>
+                <li><strong>Settings → Account</strong>: read-only role and account details.</li>
+                @if (isAdmin)
+                {
+                    <li><strong>Settings → Application</strong>: business name and currency symbol shown across the app.</li>
+                }
+                <li>Forgot your password? Ask an Admin to reset it from <strong>User Management → Edit</strong>. There is no self-service reset or email.</li>
+            </ul>
+        </section>
+
+        <section class="help-card bg-white border border-line rounded-2xl shadow-sm p-6" data-search="search bell notification contact help support problem bug">
+            <h2 class="text-lg font-semibold text-ink mb-2 flex items-center gap-2"><i data-lucide="circle-help" class="w-5 h-5" style="color:var(--leaf);"></i> Search, notifications &amp; getting help</h2>
+            <ul class="text-sm text-ink/80 space-y-1.5 list-disc list-inside">
+                <li>The <strong>search box</strong> in the top bar finds ingredients, recipes, customers, suppliers and orders/purchases by number. Type at least 2 characters.</li>
+                <li>The <strong>bell icon</strong> shows what needs attention: low stock, pending orders and (for managers) purchases awaiting receipt. Each item links to the filtered list.</li>
+                <li>Something broken or confusing? Tell your Admin — they manage users and application settings. For bugs, note the page you were on and what you clicked.</li>
+            </ul>
+        </section>
+    </div>
+
+    <div id="helpEmpty" class="hidden bg-white border border-line rounded-2xl p-8 text-center text-sm text-muted">
+        No help topics match your filter. Try a different word.
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    const input = document.getElementById('helpFilter');
+    const topics = document.querySelectorAll('.help-card');
+    const empty = document.getElementById('helpEmpty');
+    if (!input) return;
+    input.addEventListener('input', function () {
+        const q = input.value.trim().toLowerCase();
+        let shown = 0;
+        topics.forEach(function (t) {
+            const hit = !q || (t.dataset.search || '').includes(q) || t.textContent.toLowerCase().includes(q);
+            t.classList.toggle('hidden', !hit);
+            if (hit) shown++;
+        });
+        empty.classList.toggle('hidden', shown > 0);
+    });
+})();
+</script>
+}

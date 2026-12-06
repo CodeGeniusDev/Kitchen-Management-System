@@ -1,0 +1,18 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Profile";
+    var isAdmin = User.IsInRole("Admin");
+    string TabClass(string a) =>
+        "px-4 py-2 rounded-lg text-sm font-medium transition-colors " +
+        (action == a
+            ? "bg-forest text-white"
+            : "text-ink/70 hover:bg-app border border-line bg-white");
+}
+<nav class="flex flex-wrap gap-2 mb-6" aria-label="Settings sections">
+    <a class="@TabClass("Profile")" asp-controller="Settings" asp-action="Profile">Profile</a>
+    <a class="@TabClass("Security")" asp-controller="Settings" asp-action="Security">Security</a>
+    <a class="@TabClass("Account")" asp-controller="Settings" asp-action="Account">Account</a>
+    @if (isAdmin)
+    {
+        <a class="@TabClass("Application")" asp-controller="Settings" asp-action="Application">Application</a>
+    }
+</nav>

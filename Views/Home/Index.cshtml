@@ -1,6 +1,7 @@
-﻿@model DashboardViewModel
+@model DashboardViewModel
 @{
     ViewData["Title"] = "Dashboard";
+    var appSettings = await AppSettings.GetAsync();
     var maxChart = Model.ChartValues.Count > 0 ? Model.ChartValues.Max(v => v ?? 0m) : 0m;
     var isCustom = Model.DateRange == "custom";
     var customFrom = ViewBag.CustomFrom as string ?? Model.RangeStart.ToString("yyyy-MM-dd");
@@ -56,13 +57,13 @@
         var revSub = Model.RevenueDeltaPct.HasValue
             ? $"vs previous period: {(Model.RevenueDeltaPct >= 0 ? "+" : "")}{Model.RevenueDeltaPct}%"
             : "Completed orders only";
-        <partial name="_StatCard" model='new StatCardModel("Total Revenue", "Rs " + (Model.TotalRevenue ?? 0m).ToString("N0"), "banknote", Dark: true, Sub: revSub)' />
+        <partial name="_StatCard" model='new StatCardModel("Total Revenue", appSettings.Money(Model.TotalRevenue ?? 0m, "N0"), "banknote", Dark: true, Sub: revSub)' />
     }
     else
     {
         <partial name="_StatCard" model='new StatCardModel("Total Orders", Model.TotalOrders.ToString("N0"), "receipt", Dark: true, Sub: "for selected period")' />
     }
-    <partial name="_StatCard" model='new StatCardModel("In Pipeline", (Model.InPipelineCount ?? 0).ToString("N0"), "loader", false, Model.IsManager ? "Rs " + (Model.InPipelineValue ?? 0m).ToString("N0") + " pending/preparing" : "Pending + Preparing orders")' />
+    <partial name="_StatCard" model='new StatCardModel("In Pipeline", (Model.InPipelineCount ?? 0).ToString("N0"), "loader", false, Model.IsManager ? appSettings.Money(Model.InPipelineValue ?? 0m, "N0") + " pending/preparing" : "Pending + Preparing orders")' />
     <partial name="_StatCard" model='new StatCardModel("Ingredients", Model.TotalIngredients.ToString("N0"), "carrot")' />
     <partial name="_StatCard" model='new StatCardModel("Low Stock", Model.LowStockTotal.ToString("N0"), "triangle-alert", false, Model.OutOfStockTotal > 0 ? Model.OutOfStockTotal + " out of stock" : null)' />
 </div>
@@ -95,7 +96,7 @@
                     {
                         var val = Model.ChartValues[i] ?? 0m;
                         var pct = maxChart > 0 ? (double)(val / maxChart * 100) : 0;
-                        <div class="chart-col" title="@Model.ChartLabels[i]: Rs @val.ToString("N2")">
+                        <div class="chart-col" title='@Model.ChartLabels[i]: @appSettings.Money(val, "N2")'>
                             <span class="chart-amount">@val.ToString("N0")</span>
                             <div class="chart-bar @(val == 0 ? "dim" : "")"
                                  style="height:@(Math.Max(pct, 3))%"></div>
@@ -173,7 +174,7 @@
             {
                 <div class="flex items-center justify-between text-xs mt-3 pt-3" style="border-top:1px solid var(--line)">
                     <span class="text-muted2">Total stock value</span>
-                    <span class="font-semibold" style="color:var(--ink)">Rs @Model.TotalStockValue.Value.ToString("N0")</span>
+                    <span class="font-semibold" style="color:var(--ink)">@appSettings.Money(Model.TotalStockValue.Value, "N0")</span>
                 </div>
             }
         </div>
@@ -202,7 +203,7 @@
             <div class="grid grid-cols-2 gap-3 mt-4 pt-3" style="border-top:1px solid var(--line)">
                 <div>
                     <div class="stat-label">Avg order value</div>
-                    <div class="stat-value" style="font-size:1.15rem">Rs @(Model.AvgOrderValue ?? 0m).ToString("N0")</div>
+                    <div class="stat-value" style="font-size:1.15rem">@appSettings.Money(Model.AvgOrderValue ?? 0m, "N0")</div>
                     <div class="text-xs text-muted2">Completed only</div>
                 </div>
                 <div>
@@ -241,7 +242,7 @@
                             {
                                 <li class="flex items-center justify-between text-sm">
                                     <span class="font-medium" style="color:var(--ink)">@r.Name</span>
-                                    <span class="font-semibold">Rs @r.Revenue.ToString("N0")</span>
+                                    <span class="font-semibold">@appSettings.Money(r.Revenue, "N0")</span>
                                 </li>
                             }
                         </ul>
@@ -264,11 +265,11 @@
             <div class="space-y-2 text-sm">
                 <div class="flex items-center justify-between">
                     <span class="text-muted2">Awaiting receipt</span>
-                    <span class="font-semibold">@(Model.PurchasesAwaitingCount ?? 0) · Rs @((Model.PurchasesAwaitingValue ?? 0m).ToString("N0"))</span>
+                    <span class="font-semibold">@(Model.PurchasesAwaitingCount ?? 0) · @appSettings.Money(Model.PurchasesAwaitingValue ?? 0m, "N0")</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-muted2">Received in range</span>
-                    <span class="font-semibold">@(Model.PurchasesReceivedCount ?? 0) · Rs @((Model.PurchasesReceivedSpent ?? 0m).ToString("N0"))</span>
+                    <span class="font-semibold">@(Model.PurchasesReceivedCount ?? 0) · @appSettings.Money(Model.PurchasesReceivedSpent ?? 0m, "N0")</span>
                 </div>
                 <div class="flex items-center justify-between">
                     <span class="text-muted2">Active suppliers</span>
@@ -293,7 +294,7 @@
                     {
                         <li class="flex items-center justify-between text-sm">
                             <a asp-controller="Suppliers" asp-action="Details" asp-route-id="@s.SupplierId" class="font-medium" style="color:var(--ink)">@s.Name</a>
-                            <span class="text-muted2 text-xs">Rs @s.Spent.ToString("N0") · @s.PurchaseCount purchase(s)</span>
+                            <span class="text-muted2 text-xs">@appSettings.Money(s.Spent, "N0") · @s.PurchaseCount purchase(s)</span>
                         </li>
                     }
                 </ul>
@@ -326,7 +327,7 @@
                     {
                         <li class="flex items-center justify-between text-sm">
                             <a asp-controller="Customers" asp-action="Details" asp-route-id="@c.CustomerId" class="font-medium" style="color:var(--ink)">@c.Name</a>
-                            <span class="text-muted2 text-xs">Rs @c.Spent.ToString("N0") · @c.OrderCount order(s)</span>
+                            <span class="text-muted2 text-xs">@appSettings.Money(c.Spent, "N0") · @c.OrderCount order(s)</span>
                         </li>
                     }
                 </ul>

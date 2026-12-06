@@ -137,8 +137,9 @@
 
         // Header title + document title come from the OOB-swapped span
         const titleEl = document.getElementById('htmxPageTitle');
+        const appName = (document.body && document.body.dataset.appName) || 'Kitchen Management System';
         if (titleEl && titleEl.textContent.trim()) {
-            document.title = titleEl.textContent.trim() + ' - Kitchen Management System';
+            document.title = titleEl.textContent.trim() + ' - ' + appName;
         }
 
         // Active sidebar state based on the current URL
@@ -305,6 +306,115 @@
             if (form) form.submit();
         }
     });
+
+    // ---------- Global search (debounced, keyboard navigable) ----------
+    (function initGlobalSearch() {
+        const input = document.getElementById('globalSearch');
+        const panel = document.getElementById('globalSearchResults');
+        const wrap = document.getElementById('globalSearchWrap');
+        if (!input || !panel) return;
+
+        let debounceTimer = null;
+        let activeIndex = -1;
+        let lastQuery = '';
+
+        function close() {
+            panel.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            activeIndex = -1;
+        }
+        function open() {
+            panel.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        }
+        function items() { return Array.from(panel.querySelectorAll('.search-item')); }
+
+        function setActive(idx) {
+            const list = items();
+            list.forEach(el => el.classList.remove('active'));
+            activeIndex = idx;
+            if (idx >= 0 && list[idx]) {
+                list[idx].classList.add('active');
+                list[idx].scrollIntoView({ block: 'nearest' });
+                input.setAttribute('aria-activedescendant', list[idx].dataset.searchIndex);
+            }
+        }
+
+        async function run(q) {
+            if (q === lastQuery) return;
+            lastQuery = q;
+            try {
+                const res = await fetch('/Search/Results?q=' + encodeURIComponent(q));
+                if (!res.ok) return;
+                panel.innerHTML = await res.text();
+                renderIcons();
+                open();
+            } catch (err) { /* offline - keep previous panel */ }
+        }
+
+        input.addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            const q = input.value.trim();
+            if (q.length < 2) {
+                panel.innerHTML = '';
+                lastQuery = '';
+                close();
+                return;
+            }
+            debounceTimer = setTimeout(() => run(q), 300);
+        });
+
+        input.addEventListener('keydown', (e) => {
+            const list = items();
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (list.length) setActive(Math.min(activeIndex + 1, list.length - 1));
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (list.length) setActive(Math.max(activeIndex - 1, 0));
+            } else if (e.key === 'Enter') {
+                const target = activeIndex >= 0 ? items()[activeIndex] : list[0];
+                if (target) {
+                    e.preventDefault();
+                    window.location.href = target.getAttribute('href');
+                }
+            } else if (e.key === 'Escape') {
+                close();
+                input.blur();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (wrap && !wrap.contains(e.target)) close();
+        });
+        panel.addEventListener('click', (e) => {
+            if (e.target.closest('.search-item')) close();
+        });
+    })();
+
+    // ---------- Notification bell refresh (>=60s, paused when tab hidden) ----------
+    let lastBellRefresh = 0;
+    async function refreshBell() {
+        if (document.hidden) return;
+        if (Date.now() - lastBellRefresh < 60000) return;
+        lastBellRefresh = Date.now();
+        try {
+            const res = await fetch('/Notifications/Bell');
+            if (!res.ok) return;
+            const html = await res.text();
+            const current = document.getElementById('notifDropdown');
+            if (!current) return;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            const fresh = tmp.querySelector('#notifDropdown');
+            if (fresh) {
+                current.replaceWith(fresh);
+                renderIcons();
+            }
+        } catch (err) { /* bell refresh is best-effort */ }
+    }
+    document.body.addEventListener('htmx:afterSettle', refreshBell);
+    document.addEventListener('DOMContentLoaded', refreshBell);
 
     // ---------- Modal helper ----------
     document.addEventListener('click', (e) => {

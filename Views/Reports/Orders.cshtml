@@ -1,6 +1,7 @@
 @model KitchenManagementSystem.Models.OrderReport
 @{
     ViewData["Title"] = "Order Report";
+    var appSettings = await AppSettings.GetAsync();
     ViewBag.ReportTitle = "Order Report";
     ViewBag.ExportAction = "ExportOrders";
     var f = Model.Filter;
@@ -69,10 +70,10 @@
 
 <!-- Summary: shared OrderMetrics rule (revenue = Completed only) -->
 <div class="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-5">
-    <partial name="_StatCard" model='new StatCardModel("Revenue", "Rs " + Model.Revenue.ToString("N0"), "banknote", Dark: true, Sub: "Completed orders only")' />
-    <partial name="_StatCard" model='new StatCardModel("In pipeline", Model.PipelineCount.ToString("N0"), "loader", false, "Rs " + Model.PipelineValue.ToString("N0") + " pending/preparing")' />
+    <partial name="_StatCard" model='new StatCardModel("Revenue", appSettings.Money(Model.Revenue, "N0"), "banknote", Dark: true, Sub: "Completed orders only")' />
+    <partial name="_StatCard" model='new StatCardModel("In pipeline", Model.PipelineCount.ToString("N0"), "loader", false, appSettings.Money(Model.PipelineValue, "N0") + " pending/preparing")' />
     <partial name="_StatCard" model='new StatCardModel("Cancelled", Model.CancelledCount.ToString("N0"), "x-circle")' />
-    <partial name="_StatCard" model='new StatCardModel("Avg order value", "Rs " + Model.AvgOrderValue.ToString("N0"), "trending-up", false, "Completed only")' />
+    <partial name="_StatCard" model='new StatCardModel("Avg order value", appSettings.Money(Model.AvgOrderValue, "N0"), "trending-up", false, "Completed only")' />
     <partial name="_StatCard" model='new StatCardModel("Orders", Model.TotalCount.ToString("N0"), "receipt", false, "matching filters")' />
 </div>
 
@@ -97,7 +98,7 @@
                                 <a asp-controller="Recipes" asp-action="Details" asp-route-id="@r.RecipeId" style="color:var(--leaf)">@r.Name</a>
                             </td>
                             <td class="text-right">@r.QuantitySold</td>
-                            <td class="text-right font-semibold">Rs @r.Revenue.ToString("N2")</td>
+                            <td class="text-right font-semibold">@appSettings.Money(r.Revenue, "N2")</td>
                         </tr>
                     }
                 </tbody>
@@ -137,7 +138,7 @@
                         <td class="text-muted2">@r.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
                         <td>@r.Customer</td>
                         <td class="text-right">@r.ItemCount</td>
-                        <td class="text-right font-semibold">Rs @r.Total.ToString("N2")</td>
+                        <td class="text-right font-semibold">@appSettings.Money(r.Total, "N2")</td>
                         <td><partial name="_StatusPill" model="@r.Status" /></td>
                         <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline">View</a></td>
                     </tr>

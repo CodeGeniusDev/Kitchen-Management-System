@@ -1,4 +1,6 @@
-﻿@{
+﻿@inject KitchenManagementSystem.Services.IAppSettings AppSettings
+@{
+    var appSettings = await AppSettings.GetAsync();
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     var pageTitle = ViewData["Title"]?.ToString() ?? "Dashboard";
 
@@ -16,14 +18,15 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@pageTitle - Kitchen Management System</title>
+    <title>@pageTitle - @appSettings.BusinessName</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
+<body data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value"
+      data-app-name="@appSettings.BusinessName">
     <!-- hx-boost: all internal links/forms inside become AJAX requests.
          hx-target: only #main-content is swapped (sidebar/header persist).
          hx-push-url: browser URL updates; Back/Forward work via htmx history.
@@ -42,7 +45,7 @@
                 <span class="brand-mark" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--leaf);">
                     <i data-lucide="chef-hat" style="width:19px;height:19px;color:#fff;"></i>
                 </span>
-                <span>Kitchen Management</span>
+                <span>@appSettings.BusinessName</span>
             </div>
 
             <nav class="sidebar-nav">
@@ -107,13 +110,13 @@
             </div>
 
             <div class="sidebar-bottom">
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Settings">
+                <a class="nav-link @(currentController == "Settings" ? "active" : "")"
+                   asp-controller="Settings" asp-action="Profile">
                     <i data-lucide="settings"></i> Settings
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Help Center">
+                <a class="nav-link @(currentController == "Help" ? "active" : "")"
+                   asp-controller="Help" asp-action="Index">
                     <i data-lucide="circle-help"></i> Help Center
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                     @Html.AntiForgeryToken()
@@ -134,25 +137,15 @@
                 </button>
                 <div class="topbar-title"><span id="htmxPageTitle">@pageTitle</span></div>
 
-                <div class="topbar-search">
+                <div class="topbar-search" id="globalSearchWrap">
                     <i data-lucide="search"></i>
-                    <input type="search" id="globalSearch" placeholder="Search…" aria-label="Search" />
+                    <input type="search" id="globalSearch" placeholder="Search ingredients, orders…" aria-label="Search"
+                           aria-expanded="false" aria-controls="globalSearchResults" autocomplete="off" />
+                    <div class="search-results" id="globalSearchResults" role="listbox" aria-label="Search results" hidden></div>
                 </div>
 
-                <!-- Notifications dropdown -->
-                <div class="dropdown" id="notifDropdown">
-                    <button class="icon-btn" data-dropdown-toggle aria-label="Notifications">
-                        <i data-lucide="bell"></i>
-                        <span class="dot"></span>
-                    </button>
-                    <div class="dropdown-menu" style="min-width:240px;">
-                        <div class="px-3 py-2 text-xs font-semibold uppercase" style="color:var(--muted);letter-spacing:.05em;">Notifications</div>
-                        <div class="px-3 py-6 text-center text-sm" style="color:var(--muted)">
-                            <i data-lucide="bell-off" style="width:22px;height:22px;display:block;margin:0 auto 8px;"></i>
-                            No new notifications
-                        </div>
-                    </div>
-                </div>
+                <!-- Notifications dropdown (real counts, role-aware) -->
+                @await Component.InvokeAsync("NotificationBell")
 
                 <div class="dropdown" id="userDropdown">
                     <button class="avatar" id="userMenuBtn" data-dropdown-toggle aria-label="User menu" style="border:none;cursor:pointer;">@initials</button>
@@ -164,9 +157,8 @@
                         <a asp-controller="Account" asp-action="Profile">
                             <i data-lucide="user"></i> Profile
                         </a>
-                        <a asp-controller="Home" asp-action="ComingSoon" asp-route-module="Settings">
+                        <a asp-controller="Settings" asp-action="Profile">
                             <i data-lucide="settings"></i> Settings
-                            <span class="ml-auto badge-count">Soon</span>
                         </a>
                         <hr />
                         <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
@@ -185,7 +177,7 @@
             </main>
 
             <footer class="app-footer">
-                &copy; @DateTime.Now.Year Kitchen Management System
+                &copy; @DateTime.Now.Year @appSettings.BusinessName
             </footer>
         </div>
     </div>

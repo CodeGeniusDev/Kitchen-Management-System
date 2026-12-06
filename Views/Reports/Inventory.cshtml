@@ -1,6 +1,7 @@
 @model KitchenManagementSystem.Models.InventoryReport
 @{
     ViewData["Title"] = "Inventory Report";
+    var appSettings = await AppSettings.GetAsync();
     ViewBag.ReportTitle = "Inventory Report";
     ViewBag.ShowRange = false;
     ViewBag.ExportAction = "ExportInventory";
@@ -73,7 +74,7 @@
     <partial name="_StatCard" model='new StatCardModel("Out of stock", Model.OutCount.ToString("N0"), "x-circle")' />
     @if (ViewBag.IsManager as bool? == true)
     {
-        <partial name="_StatCard" model='new StatCardModel("Stock value", "Rs " + (Model.TotalStockValue ?? 0m).ToString("N0"), "banknote", Dark: true)' />
+        <partial name="_StatCard" model='new StatCardModel("Stock value", appSettings.Money(Model.TotalStockValue ?? 0m, "N0"), "banknote", Dark: true)' />
     }
     else
     {
@@ -115,8 +116,8 @@
                         <td class="text-right text-muted2">@r.ReorderLevel.ToString("0.##") @r.Unit</td>
                         @if (ViewBag.IsManager as bool? == true)
                         {
-                            <td class="text-right text-muted2">Rs @(r.UnitCost ?? 0m).ToString("0.00")</td>
-                            <td class="text-right font-semibold">Rs @(r.StockValue ?? 0m).ToString("N0")</td>
+                            <td class="text-right text-muted2">@appSettings.Money(r.UnitCost ?? 0m, "0.00")</td>
+                            <td class="text-right font-semibold">@appSettings.Money(r.StockValue ?? 0m, "N0")</td>
                         }
                         <td><partial name="_StatusPill" model="@r.Status" /></td>
                     </tr>

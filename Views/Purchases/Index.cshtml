@@ -1,6 +1,7 @@
 @model List<KitchenManagementSystem.Services.PurchaseListItem>
 @{
     ViewData["Title"] = "Purchases";
+    var appSettings = await AppSettings.GetAsync();
     var search = ViewBag.Search as string;
     var status = ViewBag.Status as string;
     var supplierId = ViewBag.SupplierId as int?;
@@ -31,7 +32,7 @@
     <partial name="_StatCard" model='new StatCardModel("Total Purchases", summary?.TotalPurchases.ToString() ?? "0", "shopping-cart", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Awaiting Receipt", summary?.OrderedCount.ToString() ?? "0", "clock", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Received", summary?.ReceivedCount.ToString() ?? "0", "package-check", false, null)' />
-    <partial name="_StatCard" model='new StatCardModel("Total Spent", "Rs " + (summary?.TotalSpent ?? 0m).ToString("N2"), "banknote", false, null)' />
+    <partial name="_StatCard" model='new StatCardModel("Total Spent", appSettings.Money(summary?.TotalSpent ?? 0m, "N2"), "banknote", false, null)' />
 </div>
 
 <!-- Filters -->

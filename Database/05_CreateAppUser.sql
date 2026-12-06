@@ -27,6 +27,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE
     ON kitchen_management.*
     TO 'kitchen_app'@'localhost';
 
+-- NOTE: 06_AppSettings.sql creates the AppSettings table and applies
+-- an explicit table-level grant (SELECT/INSERT/UPDATE only, no
+-- CREATE/ALTER/DROP) to this user. It lives there because MySQL
+-- rejects GRANT on a table that does not exist yet, and 06 runs
+-- after this script on a fresh setup. The wildcard grant above
+-- already covers AppSettings, so no extra grant is needed here.
+
 FLUSH PRIVILEGES;
 
 SELECT 'Application user kitchen_app created.' AS message;

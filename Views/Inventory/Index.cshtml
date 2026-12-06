@@ -1,6 +1,7 @@
 @model List<KitchenManagementSystem.Services.StockOverviewItem>
 @{
     ViewData["Title"] = "Inventory";
+    var appSettings = await AppSettings.GetAsync();
     var search = ViewBag.Search as string;
     var categoryId = ViewBag.CategoryId as int?;
     var stockStatus = ViewBag.StockStatus as string;
@@ -45,7 +46,7 @@
     <partial name="_StatCard" model='new StatCardModel("Ingredients Tracked", summary?.TrackedCount.ToString() ?? "0", "carrot", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Low Stock", summary?.LowStockCount.ToString() ?? "0", "triangle-alert", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Out of Stock", summary?.OutOfStockCount.ToString() ?? "0", "package-x", false, null)' />
-    <partial name="_StatCard" model='new StatCardModel("Total Stock Value", "Rs " + (summary?.TotalStockValue ?? 0m).ToString("N2"), "banknote", false, null)' />
+    <partial name="_StatCard" model='new StatCardModel("Total Stock Value", appSettings.Money(summary?.TotalStockValue ?? 0m, "N2"), "banknote", false, null)' />
 </div>
 
 <!-- Search & filter bar -->

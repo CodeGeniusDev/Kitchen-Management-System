@@ -1,4 +1,5 @@
 @{
+    var appSettings = await AppSettings.GetAsync();
     ViewData["Title"] = "Sign In";
     Layout = null; // standalone login page - no sidebar/topbar
     var returnUrl = ViewBag.ReturnUrl as string;
@@ -9,7 +10,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Kitchen Management System</title>
+    <title>@ViewData["Title"] - @appSettings.BusinessName</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -27,7 +28,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
                 </span>
                 <div class="text-left">
-                    <div class="font-bold text-ink text-lg leading-tight">Kitchen Management System</div>
+                    <div class="font-bold text-ink text-lg leading-tight">@appSettings.BusinessName</div>
                 </div>
             </div>
 
@@ -98,7 +99,7 @@
                 </form>
             </div>
 
-            <p class="text-center text-xs text-muted mt-6">Kitchen Management System &copy; @DateTime.Now.Year</p>
+            <p class="text-center text-xs text-muted mt-6">@appSettings.BusinessName &copy; @DateTime.Now.Year</p>
         </div>
     </main>
 

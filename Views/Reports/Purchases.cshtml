@@ -1,6 +1,7 @@
 @model KitchenManagementSystem.Models.PurchaseReport
 @{
     ViewData["Title"] = "Purchase Report";
+    var appSettings = await AppSettings.GetAsync();
     ViewBag.ReportTitle = "Purchase Report";
     ViewBag.ExportAction = "ExportPurchases";
     var f = Model.Filter;
@@ -71,8 +72,8 @@
 <!-- Summary -->
 <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
     <partial name="_StatCard" model='new StatCardModel("Purchases", Model.PurchaseCount.ToString("N0"), "shopping-cart")' />
-    <partial name="_StatCard" model='new StatCardModel("Received spent", "Rs " + Model.ReceivedSpent.ToString("N0"), "banknote", Dark: true, Sub: "line-based totals")' />
-    <partial name="_StatCard" model='new StatCardModel("Awaiting receipt", "Rs " + Model.AwaitingValue.ToString("N0"), "clock", false, "Ordered purchases")' />
+    <partial name="_StatCard" model='new StatCardModel("Received spent", appSettings.Money(Model.ReceivedSpent, "N0"), "banknote", Dark: true, Sub: "line-based totals")' />
+    <partial name="_StatCard" model='new StatCardModel("Awaiting receipt", appSettings.Money(Model.AwaitingValue, "N0"), "clock", false, "Ordered purchases")' />
     <partial name="_StatCard" model='new StatCardModel("Cancelled", Model.CancelledCount.ToString("N0"), "x-circle")' />
 </div>
 
@@ -105,7 +106,7 @@
                         <td class="text-muted2">@r.PurchaseDate.ToString("MMM d, yyyy")</td>
                         <td>@r.Supplier</td>
                         <td>@r.ItemCount</td>
-                        <td class="text-right font-semibold">Rs @r.Total.ToString("N2")</td>
+                        <td class="text-right font-semibold">@appSettings.Money(r.Total, "N2")</td>
                         <td><partial name="_StatusPill" model="@r.Status" /></td>
                         <td><a asp-controller="Purchases" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline">View</a></td>
                     </tr>

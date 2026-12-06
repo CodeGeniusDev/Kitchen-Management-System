@@ -57,16 +57,6 @@ public class HomeController : Controller
     }
 
     /// <summary>
-    /// Temporary informational page for modules that are not built yet.
-    /// Keeps navigation honest - no fake pages, no redirects to unrelated routes.
-    /// </summary>
-    public IActionResult ComingSoon(string module = "This module")
-    {
-        ViewBag.Module = module;
-        return View();
-    }
-
-    /// <summary>
     /// Temporary database connectivity check (development only).
     /// Restricted to Admin role.
     /// </summary>

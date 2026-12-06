@@ -1,18 +1,26 @@
 @model KitchenManagementSystem.Models.ProfileViewModel
 @{
-    ViewData["Title"] = "My Profile";
+    ViewData["Title"] = "Profile";
 }
 
 <div class="max-w-2xl mx-auto">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-ink">My Profile</h1>
-        <p class="text-sm text-muted mt-1">View and update your account details.</p>
+        <h1 class="text-2xl font-bold text-ink">Settings</h1>
+        <p class="text-sm text-muted mt-1">Manage your account details and security.</p>
     </div>
+
+    <partial name="_Tabs" />
 
     @if (TempData["Success"] != null)
     {
         <div class="mb-4 rounded-lg bg-sage border border-leaf/30 text-ink text-sm px-4 py-3 flex items-center gap-2">
             <i data-lucide="check-circle-2" class="w-4 h-4 text-leaf"></i> @TempData["Success"]
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="mb-4 rounded-lg bg-red-50 border border-red-200 text-danger text-sm px-4 py-3">
+            @TempData["Error"]
         </div>
     }
 
@@ -29,7 +37,6 @@
 
         <form method="post" asp-action="Profile" class="space-y-5">
             @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="Id" />
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -46,6 +53,13 @@
                     <label asp-for="Email" class="block text-sm font-medium text-ink mb-1.5"></label>
                     <input asp-for="Email" type="email" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
                     <span asp-validation-for="Email" class="text-xs text-danger"></span>
+                    <p class="text-xs text-muted mt-1">Changing your email requires your current password (asked below when needed).</p>
+                </div>
+                <div class="md:col-span-2 max-w-md">
+                    <label asp-for="CurrentPassword" class="block text-sm font-medium text-ink mb-1.5"></label>
+                    <input asp-for="CurrentPassword" type="password" autocomplete="current-password"
+                           class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+                    <p class="text-xs text-muted mt-1">Only needed to confirm an email change.</p>
                 </div>
             </div>
 
@@ -58,41 +72,6 @@
 
             <button type="submit" class="rounded-lg bg-leaf hover:bg-forest text-white text-sm font-semibold px-5 py-2.5 transition-colors">
                 Save Profile
-            </button>
-        </form>
-    </div>
-
-    <!-- Change password -->
-    <div class="bg-white border border-line rounded-2xl shadow-sm p-6 mt-6">
-        <h2 class="text-lg font-semibold text-ink mb-1">Change Password</h2>
-        <p class="text-sm text-muted mb-5">Leave all fields blank to keep your current password.</p>
-
-        <form method="post" asp-action="Profile" class="space-y-4 max-w-md">
-            @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="Id" />
-            <input type="hidden" asp-for="FullName" />
-            <input type="hidden" asp-for="Email" />
-            <input type="hidden" asp-for="Username" />
-            <input type="hidden" asp-for="Role" />
-
-            <div>
-                <label asp-for="CurrentPassword" class="block text-sm font-medium text-ink mb-1.5"></label>
-                <input asp-for="CurrentPassword" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" autocomplete="current-password" />
-                <span asp-validation-for="CurrentPassword" class="text-xs text-danger"></span>
-            </div>
-            <div>
-                <label asp-for="NewPassword" class="block text-sm font-medium text-ink mb-1.5"></label>
-                <input asp-for="NewPassword" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" autocomplete="new-password" />
-                <span asp-validation-for="NewPassword" class="text-xs text-danger"></span>
-            </div>
-            <div>
-                <label asp-for="ConfirmPassword" class="block text-sm font-medium text-ink mb-1.5"></label>
-                <input asp-for="ConfirmPassword" class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" autocomplete="new-password" />
-                <span asp-validation-for="ConfirmPassword" class="text-xs text-danger"></span>
-            </div>
-
-            <button type="submit" class="rounded-lg border border-leaf text-leaf hover:bg-sage text-sm font-semibold px-5 py-2.5 transition-colors">
-                Update Password
             </button>
         </form>
     </div>

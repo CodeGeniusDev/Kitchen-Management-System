@@ -141,60 +141,16 @@ public class AccountController : Controller
     }
 
     // ---------------------------------------------------------
-    // PROFILE (own details + change password)
+    // PROFILE - canonical page moved to /Settings/Profile.
+    // Kept as a redirect so old links/bookmarks keep working.
     // ---------------------------------------------------------
     [Authorize]
-    [HttpGet]
-    public async Task<IActionResult> Profile()
-    {
-        var user = await _users.GetByIdAsync(CurrentUserId);
-        if (user == null) return RedirectToAction(nameof(Login));
-
-        return View(new ProfileViewModel
-        {
-            Id = user.Id,
-            FullName = user.FullName,
-            Email = user.Email,
-            Username = user.Username,
-            Role = user.Role.ToString()
-        });
-    }
+    public IActionResult Profile() => RedirectToAction("Profile", "Settings");
 
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Profile(ProfileViewModel model)
-    {
-        if (!ModelState.IsValid) return View(model);
-
-        var ok = await _users.UpdateProfileAsync(CurrentUserId, model.FullName, model.Email);
-        if (!ok)
-        {
-            ModelState.AddModelError(string.Empty, "Could not save profile. Email may already be in use.");
-            return View(model);
-        }
-
-        // Password change is optional - only when a new password was supplied
-        if (!string.IsNullOrEmpty(model.NewPassword))
-        {
-            if (string.IsNullOrEmpty(model.CurrentPassword))
-            {
-                ModelState.AddModelError(string.Empty, "Current password is required to change password.");
-                return View(model);
-            }
-
-            var (pwdOk, pwdError) = await _users.ChangeOwnPasswordAsync(
-                CurrentUserId, model.CurrentPassword, model.NewPassword);
-            if (!pwdOk)
-            {
-                ModelState.AddModelError(string.Empty, pwdError ?? "Could not change password.");
-                return View(model);
-            }
-        }
-
-        TempData["Success"] = "Profile updated successfully.";
-        return RedirectToAction(nameof(Profile));
-    }
+    public IActionResult Profile(ProfileViewModel model) => RedirectToAction("Profile", "Settings");
 
     /// <summary>Only allow local return URLs (open-redirect protection).</summary>
     private IActionResult RedirectToLocal(string? returnUrl) =>

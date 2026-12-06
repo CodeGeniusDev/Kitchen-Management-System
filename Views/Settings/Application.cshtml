@@ -1,0 +1,60 @@
+@model KitchenManagementSystem.Models.AppSettingsFormModel
+@{
+    ViewData["Title"] = "Application Settings";
+    var settings = await AppSettings.GetAsync();
+}
+
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-ink">Settings</h1>
+        <p class="text-sm text-muted mt-1">Manage your account details and security.</p>
+    </div>
+
+    <partial name="_Tabs" />
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="mb-4 rounded-lg bg-sage border border-leaf/30 text-ink text-sm px-4 py-3 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-leaf"></i> @TempData["Success"]
+        </div>
+    }
+
+    <div class="bg-white border border-line rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold text-ink mb-1">Application Settings</h2>
+        <p class="text-sm text-muted mb-5">
+            Admin only. Changes apply on the next page load — no restart needed.
+            Current preview: <strong>@settings.BusinessName</strong> · prices like
+            <strong>@settings.Money(1234.5m, "N0")</strong>.
+        </p>
+
+        <form method="post" asp-action="Application" class="space-y-4 max-w-md">
+            @Html.AntiForgeryToken()
+
+            <div>
+                <label asp-for="BusinessName" class="block text-sm font-medium text-ink mb-1.5"></label>
+                <input asp-for="BusinessName" maxlength="50"
+                       class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+                <span asp-validation-for="BusinessName" class="text-xs text-danger"></span>
+                <p class="text-xs text-muted mt-1">Shown in the sidebar, page titles, login page, footer and print headers.</p>
+            </div>
+            <div>
+                <label asp-for="CurrencySymbol" class="block text-sm font-medium text-ink mb-1.5"></label>
+                <input asp-for="CurrencySymbol" maxlength="5"
+                       class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+                <span asp-validation-for="CurrencySymbol" class="text-xs text-danger"></span>
+                <p class="text-xs text-muted mt-1">1-5 characters, e.g. Rs, $, €, £. Applied everywhere money is shown.</p>
+            </div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="rounded-lg bg-red-50 border border-red-200 text-danger text-sm px-4 py-3">
+                    @Html.ValidationSummary(false)
+                </div>
+            }
+
+            <button type="submit" class="rounded-lg bg-leaf hover:bg-forest text-white text-sm font-semibold px-5 py-2.5 transition-colors">
+                Save Settings
+            </button>
+        </form>
+    </div>
+</div>

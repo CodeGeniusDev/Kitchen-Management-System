@@ -1,0 +1,43 @@
+@model KitchenManagementSystem.Services.SearchResults
+@{
+    var groups = Model.Groups;
+}
+@if (Model.TooShort)
+{
+    <div class="search-hint px-3 py-3 text-sm" style="color:var(--muted);">
+        Type at least 2 characters to search.
+    </div>
+}
+else if (groups.Count == 0)
+{
+    <div class="px-3 py-6 text-center text-sm" style="color:var(--muted);">
+        <i data-lucide="search-x" style="width:22px;height:22px;display:block;margin:0 auto 6px;"></i>
+        No results for &ldquo;@Model.Query&rdquo;
+    </div>
+}
+else
+{
+    var index = 0;
+    @foreach (var group in groups)
+    {
+        <div class="search-group" role="group" aria-label="@group.Label">
+            <div class="px-3 pt-2 pb-1 text-xs font-semibold uppercase flex items-center gap-1.5" style="color:var(--muted);letter-spacing:.05em;">
+                <i data-lucide="@group.Icon" style="width:13px;height:13px;"></i> @group.Label
+            </div>
+            @foreach (var item in group.Items)
+            {
+                <a class="search-item" role="option" data-search-index="@index" href="@item.Href">
+                    <span class="block text-sm font-medium" style="color:var(--ink);">@item.Title</span>
+                    @if (!string.IsNullOrEmpty(item.Subtitle))
+                    {
+                        <span class="block text-xs" style="color:var(--muted);">@item.Subtitle</span>
+                    }
+                </a>
+                index++;
+            }
+        </div>
+    }
+    <div class="px-3 py-2 text-xs border-t border-line" style="color:var(--muted);">
+        @Model.TotalShown result@(Model.TotalShown == 1 ? "" : "s") — use ↑↓ and Enter
+    </div>
+}

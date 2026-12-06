@@ -4,10 +4,12 @@
     var generatedBy = ViewBag.GeneratedBy as string ?? "";
     var generatedAt = ViewBag.GeneratedAt as DateTime?;
     var title = ViewBag.ReportTitle as string ?? "Report";
+    var appSettings = await AppSettings.GetAsync();
 }
 
 @* Print-only header: visible only on paper *@
 <div class="print-only mb-4">
+    <div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#555;">@appSettings.BusinessName</div>
     <h1 style="font-size:18px;font-weight:700;">@title</h1>
     <div style="font-size:11px;color:#333;">
         @if (!string.IsNullOrEmpty(Model.RangeLabel)) { <span>Period: @Model.RangeLabel · </span> }
