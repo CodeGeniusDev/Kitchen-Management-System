@@ -1,0 +1,306 @@
+@model KitchenManagementSystem.Services.OrderDetails
+@{
+    var o = Model.Order;
+    ViewData["Title"] = $"Order #{o.Id}";
+    var canManage = ViewBag.CanManage as bool? ?? false;
+    var status = o.Status;
+
+    // Allowed transitions per state machine
+    var canPrepare = status == KitchenManagementSystem.Models.OrderStatus.Pending;
+    var canComplete = status == KitchenManagementSystem.Models.OrderStatus.Preparing;
+    var canCancel = canManage && (status == KitchenManagementSystem.Models.OrderStatus.Pending
+                               || status == KitchenManagementSystem.Models.OrderStatus.Preparing);
+    var canEdit = canManage && status == KitchenManagementSystem.Models.OrderStatus.Pending;
+
+    // Status flow steps for the indicator
+    var steps = new[] { "Pending", "Preparing", "Completed" };
+    var stepIndex = status switch
+    {
+        KitchenManagementSystem.Models.OrderStatus.Pending => 0,
+        KitchenManagementSystem.Models.OrderStatus.Preparing => 1,
+        KitchenManagementSystem.Models.OrderStatus.Completed => 2,
+        _ => -1
+    };
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="flex items-center justify-between mb-5">
+    <div>
+        <h1 class="text-xl font-bold" style="color:var(--ink)">Order #@o.Id</h1>
+        <p class="text-sm text-muted2 mt-0.5">@Model.CustomerName · @o.OrderDate.ToString("yyyy-MM-dd HH:mm")</p>
+    </div>
+    <div class="flex items-center gap-2">
+        <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
+        @if (canEdit)
+        {
+            <a asp-action="Edit" asp-route-id="@o.Id" class="btn btn-outline"><i data-lucide="pencil"></i> Edit</a>
+        }
+        @if (canManage)
+        {
+            <a asp-action="Delete" asp-route-id="@o.Id" class="btn btn-outline" style="color:var(--danger);border-color:#EFC4C4;"><i data-lucide="trash-2"></i> Delete</a>
+        }
+    </div>
+</div>
+
+<!-- Status banner + flow indicator -->
+@if (status == KitchenManagementSystem.Models.OrderStatus.Cancelled)
+{
+    <div class="alert alert-error mb-4">This order was <strong>cancelled</strong>@(Model.StockRestored ? " — deducted stock was restored" : "").</div>
+}
+else if (status == KitchenManagementSystem.Models.OrderStatus.Completed)
+{
+    <div class="alert alert-success mb-4">This order is <strong>completed</strong>.</div>
+}
+else if (status == KitchenManagementSystem.Models.OrderStatus.Preparing)
+{
+    <div class="alert alert-warning mb-4">This order is <strong>being prepared</strong> — stock has been deducted.</div>
+}
+else
+{
+    <div class="alert alert-warning mb-4">This order is <strong>pending</strong> — no stock deducted yet.</div>
+}
+
+<!-- Flow indicator -->
+<div class="card card-pad mb-5">
+    <div class="flex items-center gap-2 text-sm font-semibold">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            var done = stepIndex > i || status == KitchenManagementSystem.Models.OrderStatus.Completed;
+            var current = stepIndex == i;
+            <span class="px-3 py-1 rounded-full @(current ? "" : "")"
+                  style="@(current ? "background:var(--brand);color:#fff;" : done ? "background:#DCEFE4;color:var(--brand);" : "background:var(--line);color:var(--muted);")">
+                @steps[i]
+            </span>
+            @if (i < steps.Length - 1)
+            {
+                <i data-lucide="chevron-right" style="width:16px;height:16px;color:var(--muted);"></i>
+            }
+        }
+        @if (status == KitchenManagementSystem.Models.OrderStatus.Cancelled)
+        {
+            <span class="px-3 py-1 rounded-full" style="background:#FBE9E9;color:var(--danger);">Cancelled</span>
+        }
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <!-- Items -->
+    <div class="card lg:col-span-2">
+        <div class="card-pad">
+            <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Items</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Recipe</th>
+                            <th class="text-right">Qty</th>
+                            <th class="text-right">Unit price</th>
+                            <th class="text-right">Line total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-medium">
+                                    @i.RecipeName
+                                    <a asp-controller="Recipes" asp-action="Details" asp-route-id="@i.RecipeId" class="text-xs ml-1" style="color:var(--brand)">view</a>
+                                </td>
+                                <td class="text-right">@i.Quantity</td>
+                                <td class="text-right">@i.UnitPrice.ToString("N2")</td>
+                                <td class="text-right font-semibold">@i.LineTotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-right font-bold">Total</td>
+                            <td class="text-right font-bold" style="color:var(--ink)">@o.TotalAmount.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(o.Notes))
+            {
+                <p class="text-sm mt-3 mb-0"><span class="text-muted2">Notes:</span> @o.Notes</p>
+            }
+        </div>
+    </div>
+
+    <!-- Side: actions + availability -->
+    <div class="flex flex-col gap-4">
+        @if (Model.CustomerId != null)
+        {
+            <div class="card card-pad">
+                <h2 class="text-base font-bold mb-2" style="color:var(--ink)">Customer</h2>
+                <a asp-controller="Customers" asp-action="Details" asp-route-id="@Model.CustomerId" class="font-semibold" style="color:var(--brand)">@Model.CustomerName</a>
+            </div>
+        }
+
+        <div class="card card-pad">
+            <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Stock Requirement</h2>
+            @if (!Model.Requirements.Any())
+            {
+                <p class="text-sm text-muted2 mb-0">No ingredients required.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Ingredient</th>
+                                <th class="text-right">Need</th>
+                                <th class="text-right">Have</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.Requirements)
+                            {
+                                <tr>
+                                    <td>@r.IngredientName</td>
+                                    <td class="text-right">@r.Required.ToString("N2") @r.Unit</td>
+                                    <td class="text-right">@r.Available.ToString("N2")</td>
+                                    <td>
+                                        @if (r.IsShort)
+                                        {
+                                            <span class="pill-status" style="background:#FBE9E9;color:var(--danger);">Short @r.Shortfall.ToString("N2")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="pill-status" style="background:#DCEFE4;color:var(--brand);">OK</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-muted2 mt-2 mb-0">Deduction happens on Pending → Preparing.</p>
+            }
+        </div>
+
+        @if (canPrepare || canComplete || canCancel)
+        {
+            <div class="card card-pad">
+                <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Actions</h2>
+                <div class="flex flex-col gap-2">
+                    @if (canPrepare)
+                    {
+                        <button type="button" class="btn btn-success w-full" data-modal-open="prepareModal">
+                            <i data-lucide="chef-hat"></i> Start Preparing (deduct stock)
+                        </button>
+                    }
+                    @if (canComplete)
+                    {
+                        <form method="post" asp-action="Transition" asp-route-id="@o.Id">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="target" value="Completed" />
+                            <button type="submit" class="btn btn-primary w-full">
+                                <i data-lucide="check-circle"></i> Mark Completed
+                            </button>
+                        </form>
+                    }
+                    @if (canCancel)
+                    {
+                        <button type="button" class="btn btn-outline w-full" data-modal-open="cancelModal"
+                                style="color:var(--danger);border-color:#EFC4C4;">
+                            <i data-lucide="x-circle"></i> Cancel Order
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Stock transactions linked to this order -->
+@if (Model.StockTransactions.Any())
+{
+    <div class="card mt-5">
+        <div class="card-pad">
+            <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Stock transactions</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Ingredient</th>
+                            <th>Type</th>
+                            <th class="text-right">Quantity</th>
+                            <th>Reference</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.StockTransactions)
+                        {
+                            <tr>
+                                <td class="whitespace-nowrap">@t.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@t.IngredientName</td>
+                                <td><partial name="_StatusPill" model="@t.TransactionType.ToString()" /></td>
+                                <td class="text-right font-semibold">@t.Quantity.ToString("N2")</td>
+                                <td><code class="text-xs">@t.Reference</code></td>
+                                <td class="text-muted2">@t.Notes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Prepare (deduct stock) confirmation modal -->
+@if (canPrepare)
+{
+    var reqItems = string.Join("", Model.Requirements.Select(r =>
+        $"<li><strong>{System.Net.WebUtility.HtmlEncode(r.IngredientName)}</strong>: {r.Required:N2} {System.Net.WebUtility.HtmlEncode(r.Unit)}</li>"));
+    var prepareBody =
+        "<p class='text-sm mb-3' style='color:var(--muted)'>This will deduct the following ingredients from stock:</p>" +
+        "<ul class='text-sm mb-3 list-disc pl-5' style='color:var(--ink)'>" + reqItems + "</ul>" +
+        "<p class='text-xs mb-4' style='color:var(--muted)'>Transactions recorded with reference <code>ORD-" + o.Id + "</code>. If any ingredient is short, nothing changes.</p>" +
+        "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = "Preparing" }) + "' class='transition-form'>" +
+        "@Html.AntiForgeryToken()" +
+        "<input type='hidden' name='target' value='Preparing' />" +
+        "<div class='flex justify-end gap-2'>" +
+        "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
+        "<button type='submit' class='rounded-lg bg-success hover:opacity-90 text-white text-sm font-semibold px-4 py-2'>Start Preparing</button>" +
+        "</div></form>";
+
+    <partial name="_Modal" model="@(new KitchenManagementSystem.Models.ModalModel("prepareModal", "Start preparing order #" + o.Id + "?", prepareBody))" />
+}
+
+<!-- Cancel confirmation modal -->
+@if (canCancel)
+{
+    var deducted = Model.StockDeducted;
+    var cancelText = deducted
+        ? "Stock was already deducted for this order. Cancelling will <strong>restore</strong> the deducted ingredients exactly once."
+        : "This order has not deducted any stock yet. Cancelling only changes its status.";
+    var cancelBody =
+        "<p class='text-sm mb-4' style='color:var(--muted)'>" + cancelText + "</p>" +
+        "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = "Cancelled" }) + "' class='transition-form'>" +
+        "@Html.AntiForgeryToken()" +
+        "<input type='hidden' name='target' value='Cancelled' />" +
+        "<div class='flex justify-end gap-2'>" +
+        "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
+        "<button type='submit' class='rounded-lg bg-danger hover:bg-red-700 text-white text-sm font-semibold px-4 py-2'>Cancel Order</button>" +
+        "</div></form>";
+
+    <partial name="_Modal" model="@(new KitchenManagementSystem.Models.ModalModel("cancelModal", "Cancel order #" + o.Id + "?", cancelBody))" />
+}
+
+@section Scripts {
+<script>
+// Disable transition submit buttons after click (server still guarantees once).
+document.querySelectorAll('form.transition-form').forEach(f => {
+    f.addEventListener('submit', function () {
+        const btn = f.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = 'Working…'; }
+    });
+});
+</script>
+}

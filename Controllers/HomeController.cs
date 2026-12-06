@@ -39,7 +39,10 @@ public class HomeController : Controller
 
             var filteredOrders = _db.Orders.Where(o => o.OrderDate >= start);
 
-            vm.TotalRevenue = await filteredOrders.SumAsync(o => o.TotalAmount);
+            // Revenue excludes cancelled orders (same rule as Orders page).
+            vm.TotalRevenue = await filteredOrders
+                .Where(o => o.Status != OrderStatus.Cancelled)
+                .SumAsync(o => o.TotalAmount);
             vm.TotalOrders = await filteredOrders.CountAsync();
             vm.TotalIngredients = await _db.Ingredients.CountAsync(i => i.IsActive);
 
@@ -69,7 +72,7 @@ public class HomeController : Controller
             // ---- Chart: last 6 months of order totals ----
             var sixMonthsAgo = new DateTime(now.Year, now.Month, 1).AddMonths(-5);
             var monthly = await _db.Orders
-                .Where(o => o.OrderDate >= sixMonthsAgo)
+                .Where(o => o.OrderDate >= sixMonthsAgo && o.Status != OrderStatus.Cancelled)
                 .GroupBy(o => new { o.OrderDate.Year, o.OrderDate.Month })
                 .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(o => o.TotalAmount) })
                 .ToListAsync();

@@ -1,0 +1,259 @@
+@model KitchenManagementSystem.Models.OrderFormModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit Order" : "New Order";
+    var picksJson = ViewBag.RecipePicks as string ?? "[]";
+    var stockJson = ViewBag.StockData as string ?? "{}";
+    var picksDoc = System.Text.Json.JsonDocument.Parse(picksJson);
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">@ViewData["Title"]</h1>
+    <p class="text-sm text-muted2 mt-1">@(isEdit ? "Update this pending order." : "Create an order - it starts as 'Pending'. Stock is deducted when it moves to 'Preparing'.")</p>
+</div>
+
+<form method="post" id="orderForm" class="card card-pad" style="max-width:860px;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <!-- Header fields -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label asp-for="CustomerId" class="label"></label>
+            <select asp-for="CustomerId" class="select">
+                <option value="">-- Walk-in customer --</option>
+                @foreach (var c in (ViewBag.Customers as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>) ?? new())
+                {
+                    <option value="@c.Value" selected="@c.Selected">@c.Text</option>
+                }
+            </select>
+            <span asp-validation-for="CustomerId" class="field-error"></span>
+        </div>
+        <div>
+            <label asp-for="OrderDate" class="label"></label>
+            <input asp-for="OrderDate" type="datetime-local" class="input" />
+            <span asp-validation-for="OrderDate" class="field-error"></span>
+        </div>
+        <div class="md:col-span-2">
+            <label asp-for="Notes" class="label"></label>
+            <input asp-for="Notes" class="input" maxlength="1000" placeholder="e.g. Dine-in, takeaway, no onions" />
+            <span asp-validation-for="Notes" class="field-error"></span>
+        </div>
+    </div>
+
+    <!-- Item lines editor -->
+    <div class="mt-6">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold" style="color:var(--ink)">Items</h2>
+            <button type="button" id="addLineBtn" class="btn btn-sm btn-outline">
+                <i data-lucide="plus"></i> Add Item
+            </button>
+        </div>
+
+        <div id="linesContainer" class="flex flex-col gap-3">
+            @for (var i = 0; i < Model.Lines.Count; i++)
+            {
+                <div class="order-line grid grid-cols-1 sm:grid-cols-[1fr_110px_120px_40px] gap-2 items-end card" style="padding:12px;">
+                    <div>
+                        <label class="label">Recipe</label>
+                        <select name="Lines[@i].RecipeId" class="select line-recipe">
+                            <option value="">-- Select --</option>
+                            @foreach (var p in picksDoc.RootElement.EnumerateArray())
+                            {
+                                var pid = p.GetProperty("id").GetInt32();
+                                <option value="@pid" data-price="@p.GetProperty("price").GetDecimal()" selected="@(Model.Lines[i].RecipeId == pid)">@p.GetProperty("name").GetString()</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">Qty</label>
+                        <input name="Lines[@i].Quantity" type="number" min="1" max="1000"
+                               value="@Model.Lines[i].Quantity" class="input line-qty" />
+                    </div>
+                    <div>
+                        <label class="label">Unit price</label>
+                        <input class="input line-price" value="" readonly tabindex="-1" />
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline line-remove" title="Remove line"
+                                style="color:var(--danger);border-color:#EFC4C4;">
+                            <i data-lucide="trash-2"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+        <p id="noLinesMsg" class="text-sm text-muted2 @(Model.Lines.Count > 0 ? "hidden" : "")">
+            No items yet — click "Add Item" to add the first line.
+        </p>
+
+        <!-- Live total + availability preview (client-side; server recalculates) -->
+        <div class="card card-pad mt-4">
+            <div class="flex flex-wrap items-center gap-8">
+                <div>
+                    <div class="label">Estimated total (preview)</div>
+                    <div class="text-lg font-bold" style="color:var(--ink)" id="totalPreview">0.00</div>
+                </div>
+                <div>
+                    <div class="label">Stock check</div>
+                    <div class="text-sm font-semibold" id="stockPreview" style="color:var(--ink)">—</div>
+                </div>
+            </div>
+            <div id="shortList" class="text-sm mt-2 hidden" style="color:var(--danger)"></div>
+            <p class="text-xs text-muted2 mt-2 mb-0">Preview only — prices and totals are recalculated on the server. Stock is deducted when the order moves to 'Preparing'.</p>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-error mt-4">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <div class="flex gap-2 pt-4">
+        <button type="submit" class="btn btn-success">
+            <i data-lucide="@(isEdit ? "check" : "plus")"></i> @(isEdit ? "Save Changes" : "Create Order")
+        </button>
+        <a asp-action="Index" class="btn btn-outline">Cancel</a>
+    </div>
+</form>
+
+<template id="lineTemplate">
+    <div class="order-line grid grid-cols-1 sm:grid-cols-[1fr_110px_120px_40px] gap-2 items-end card" style="padding:12px;">
+        <div>
+            <label class="label">Recipe</label>
+            <select name="__recipe__" class="select line-recipe">
+                <option value="">-- Select --</option>
+            </select>
+        </div>
+        <div>
+            <label class="label">Qty</label>
+            <input name="__qty__" type="number" min="1" max="1000" class="input line-qty" />
+        </div>
+        <div>
+            <label class="label">Unit price</label>
+            <input class="input line-price" value="" readonly tabindex="-1" />
+        </div>
+        <div>
+            <button type="button" class="btn btn-sm btn-outline line-remove" title="Remove line"
+                    style="color:var(--danger);border-color:#EFC4C4;">
+                <i data-lucide="trash-2"></i>
+            </button>
+        </div>
+    </div>
+</template>
+
+<script>
+(function () {
+    const picks = @Html.Raw(picksJson);          // [{id,name,price}]
+    const stockData = @Html.Raw(stockJson);      // {recipeIngredients:{"id":[{id,name,unit,qty}]}, stock:{"id":qty}}
+    const container = document.getElementById('linesContainer');
+    const template = document.getElementById('lineTemplate');
+    const totalEl = document.getElementById('totalPreview');
+    const stockEl = document.getElementById('stockPreview');
+    const shortEl = document.getElementById('shortList');
+    const noLinesMsg = document.getElementById('noLinesMsg');
+    let index = @(Model.Lines.Count);
+    const priceMap = {};
+    picks.forEach(p => priceMap[p.id] = p.price);
+
+    function fillOptions(select) {
+        select.innerHTML = '<option value="">-- Select --</option>';
+        picks.forEach(p => {
+            const o = document.createElement('option');
+            o.value = p.id;
+            o.textContent = p.name;
+            o.dataset.price = p.price;
+            select.appendChild(o);
+        });
+    }
+
+    function lineValues(line) {
+        const sel = line.querySelector('.line-recipe');
+        const opt = sel.options[sel.selectedIndex];
+        const price = opt && opt.dataset.price ? parseFloat(opt.dataset.price) : 0;
+        const qty = parseInt(line.querySelector('.line-qty').value, 10) || 0;
+        return { recipeId: parseInt(sel.value, 10) || 0, qty: qty, price: price };
+    }
+
+    function recalc() {
+        let total = 0;
+        const needed = {}; // ingredientId -> {name,unit,qty}
+        container.querySelectorAll('.order-line').forEach(line => {
+            const v = lineValues(line);
+            line.querySelector('.line-price').value = v.price ? v.price.toFixed(2) : '';
+            total += v.qty * v.price;
+            const ings = stockData.recipeIngredients[String(v.recipeId)] || [];
+            ings.forEach(i => {
+                const key = i.id;
+                if (!needed[key]) needed[key] = { name: i.name, unit: i.unit, qty: 0 };
+                needed[key].qty += i.qty * v.qty;
+            });
+        });
+        totalEl.textContent = total.toFixed(2);
+        noLinesMsg.classList.toggle('hidden', container.children.length > 0);
+
+        // Availability preview
+        const shorts = [];
+        let checked = 0;
+        Object.keys(needed).forEach(k => {
+            const n = needed[k];
+            const avail = stockData.stock[k] || 0;
+            checked++;
+            if (n.qty > avail) shorts.push(n.name + ': need ' + n.qty + ' ' + n.unit + ', have ' + avail);
+        });
+        if (checked === 0) {
+            stockEl.textContent = '—';
+            shortEl.classList.add('hidden');
+        } else if (shorts.length === 0) {
+            stockEl.textContent = 'OK - enough stock for ' + checked + ' ingredient(s)';
+            stockEl.style.color = 'var(--success, #1E5B3E)';
+            shortEl.classList.add('hidden');
+        } else {
+            stockEl.textContent = shorts.length + ' ingredient(s) short';
+            stockEl.style.color = 'var(--danger)';
+            shortEl.textContent = shorts.join(' · ');
+            shortEl.classList.remove('hidden');
+        }
+    }
+
+    container.addEventListener('input', function (e) {
+        if (e.target.classList.contains('line-qty') || e.target.classList.contains('line-recipe')) recalc();
+    });
+    container.addEventListener('change', function (e) {
+        if (e.target.classList.contains('line-recipe')) recalc();
+    });
+    container.addEventListener('click', function (e) {
+        const btn = e.target.closest('.line-remove');
+        if (!btn) return;
+        btn.closest('.order-line').remove();
+        renameAll();
+        recalc();
+    });
+
+    function renameAll() {
+        container.querySelectorAll('.order-line').forEach((line, i) => {
+            line.querySelector('.line-recipe').name = 'Lines[' + i + '].RecipeId';
+            line.querySelector('.line-qty').name = 'Lines[' + i + '].Quantity';
+        });
+        index = container.children.length;
+    }
+
+    document.getElementById('addLineBtn').addEventListener('click', function () {
+        const node = template.content.firstElementChild.cloneNode(true);
+        fillOptions(node.querySelector('.line-recipe'));
+        node.querySelector('.line-recipe').name = 'Lines[' + index + '].RecipeId';
+        node.querySelector('.line-qty').name = 'Lines[' + index + '].Quantity';
+        container.appendChild(node);
+        index++;
+        recalc();
+        if (window.lucide) lucide.createIcons();
+    });
+
+    renameAll();
+    recalc();
+})();
+</script>

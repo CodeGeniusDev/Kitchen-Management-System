@@ -319,6 +319,26 @@ public class InventoryService : IInventoryService
         ApplyStockMovementAsync(ingredientId, TransactionType.Purchase, quantity, quantity,
             reference, notes, null, ambientTx);
 
+    /// <summary>
+    /// Generic movement inside a caller-owned transaction. Sign map matches
+    /// the consistency check exactly: Purchase/Adjustment = +qty,
+    /// Sale/Wastage = -qty.
+    /// </summary>
+    public Task<StockOpResult> StockMovementInTransactionAsync(int ingredientId, TransactionType type,
+        decimal quantity, string? reference, string? notes, IDbContextTransaction ambientTx)
+    {
+        var sign = type switch
+        {
+            TransactionType.Purchase or TransactionType.Adjustment => 1m,
+            TransactionType.Sale or TransactionType.Wastage => -1m,
+            _ => 0m
+        };
+        if (sign == 0m)
+            return Task.FromResult(new StockOpResult(false, "Unsupported transaction type."));
+        return ApplyStockMovementAsync(ingredientId, type, quantity, sign * quantity,
+            reference, notes, null, ambientTx);
+    }
+
     public Task<StockOpResult> StockOutAsync(int ingredientId, decimal quantity,
         string? reason, string? reference) =>
         ApplyStockMovementAsync(ingredientId, TransactionType.Sale, quantity, -quantity,

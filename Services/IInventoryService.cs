@@ -83,6 +83,15 @@ public interface IInventoryService
     /// </summary>
     Task<StockOpResult> StockInInTransactionAsync(int ingredientId, decimal quantity,
         string? reference, string? notes, IDbContextTransaction ambientTx);
+
+    /// <summary>
+    /// Generic stock movement inside a CALLER-OWNED transaction (e.g. order
+    /// deduction/restore). Sign follows the same rule as the consistency
+    /// check: Purchase/Adjustment = +qty, Sale/Wastage = -qty. Does NOT
+    /// commit or roll back - the caller controls the transaction.
+    /// </summary>
+    Task<StockOpResult> StockMovementInTransactionAsync(int ingredientId, TransactionType type,
+        decimal quantity, string? reference, string? notes, IDbContextTransaction ambientTx);
     Task<StockOpResult> StockOutAsync(int ingredientId, decimal quantity,
         string? reason, string? reference);
     Task<StockOpResult> AdjustAsync(int ingredientId, decimal countedQuantity, string reason);

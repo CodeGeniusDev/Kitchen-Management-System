@@ -93,7 +93,7 @@
                 @foreach (var o in Model.Orders)
                 {
                     <tr>
-                        <td class="font-semibold">#@o.Id</td>
+                        <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id" class="font-semibold" style="color:var(--brand)">#@o.Id</a></td>
                         <td class="whitespace-nowrap">@o.OrderDate.ToString("yyyy-MM-dd HH:mm")</td>
                         <td><partial name="_StatusPill" model="@o.Status.ToString()" /></td>
                         <td class="text-right font-semibold">@o.TotalAmount.ToString("N2")</td>

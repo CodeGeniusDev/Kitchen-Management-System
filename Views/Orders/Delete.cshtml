@@ -1,0 +1,58 @@
+@model KitchenManagementSystem.Models.Order
+@{
+    ViewData["Title"] = "Delete Order";
+    var stockRows = ViewBag.StockRowCount as int? ?? 0;
+    var customerName = ViewBag.CustomerName as string ?? "Walk-in";
+    var canManage = ViewBag.CanManage as bool? ?? false;
+    var hasStock = stockRows > 0;
+    var deletable = !hasStock && (Model.Status == KitchenManagementSystem.Models.OrderStatus.Pending
+                               || Model.Status == KitchenManagementSystem.Models.OrderStatus.Cancelled);
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Delete Order #@Model.Id</h1>
+</div>
+
+<div class="card card-pad" style="max-width:640px;">
+    @if (!deletable)
+    {
+        <div class="alert alert-error mb-4">
+            <strong>Cannot delete this order.</strong>
+            @if (hasStock)
+            {
+                <text>It has @stockRows stock transaction(s) — deducted or restored stock cannot be un-recorded.</text>
+            }
+            else
+            {
+                <text>Only 'Pending' or 'Cancelled' orders can be deleted.</text>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-sm mb-1" style="color:var(--ink)">
+            Are you sure you want to delete <strong>Order #@Model.Id</strong> (@customerName)?
+        </p>
+        <ul class="text-sm mb-4 list-disc pl-5" style="color:var(--muted)">
+            <li>Status: @Model.Status — this order never touched stock</li>
+            <li>Its item lines will be deleted with it</li>
+            <li>Total: @Model.TotalAmount.ToString("N2")</li>
+        </ul>
+        <p class="text-sm mb-4" style="color:var(--muted)">This action cannot be undone.</p>
+    }
+
+    <div class="flex gap-2">
+        @if (deletable && canManage)
+        {
+            <form method="post" asp-action="DeleteConfirmed" asp-route-id="@Model.Id">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm" style="background:var(--danger);color:#fff;">
+                    <i data-lucide="trash-2"></i> Yes, Delete Order
+                </button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline">@(deletable ? "Cancel" : "Back to Orders")</a>
+    </div>
+</div>
