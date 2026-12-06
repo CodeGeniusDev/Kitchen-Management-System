@@ -1,0 +1,74 @@
+@model ReportViewBase
+@* Shared report top bar: date presets + custom range + print/export actions.
+   All links preserve the active filters via Filter.ToQueryString(). *@
+@{
+    var showRange = ViewBag.ShowRange as bool? ?? true;
+    var preset = ViewBag.Preset as string ?? "month";
+    var isManager = ViewBag.IsManager as bool? ?? false;
+    var exportAction = ViewBag.ExportAction as string;
+    var customFrom = ViewBag.CustomFrom as string;
+    var customTo = ViewBag.CustomTo as string;
+    var presets = new[] { ("today", "Today"), ("week", "This week"), ("month", "This month"), ("year", "This year") };
+}
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
+    <div class="flex flex-wrap items-center gap-2">
+        @if (showRange)
+        {
+            <div class="pill-group" role="group" aria-label="Date range">
+                @foreach (var p in presets)
+                {
+                    <a class="pill @(preset == p.Item1 ? "active" : "")"
+                       href="?@Model.Filter.ToQueryString(preset: p.Item1, page: 1)">@p.Item2</a>
+                }
+                <a class="pill @(preset == "custom" ? "active" : "")"
+                   href="?@Model.Filter.ToQueryString(preset: "custom", page: 1)">Custom</a>
+            </div>
+            @if (preset == "custom")
+            {
+                <form method="get" class="flex flex-wrap items-end gap-2 filter-bar">
+                    <input type="hidden" name="preset" value="custom" />
+                    @foreach (var kv in Model.Filter.ToPairs())
+                    {
+                        if (kv.Key is "preset" or "from" or "to" or "page") { continue; }
+                        <input type="hidden" name="@kv.Key" value="@kv.Value" />
+                    }
+                    <div>
+                        <label class="label" for="rf">From</label>
+                        <input type="date" id="rf" name="from" value="@customFrom" class="input" required />
+                    </div>
+                    <div>
+                        <label class="label" for="rt">To</label>
+                        <input type="date" id="rt" name="to" value="@customTo" class="input" required />
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary">Apply</button>
+                </form>
+            }
+        }
+        @if (!string.IsNullOrEmpty(Model.RangeLabel))
+        {
+            <span class="text-sm text-muted2">@Model.RangeLabel</span>
+        }
+    </div>
+
+    <div class="flex items-center gap-2">
+        <a class="btn btn-sm btn-outline" target="_blank"
+           href="?@Model.Filter.ToQueryString(print: true)">
+            <i data-lucide="printer"></i> Print
+        </a>
+        @if (isManager && !string.IsNullOrEmpty(exportAction))
+        {
+            <a class="btn btn-sm btn-outline" href="/Reports/@exportAction?@Model.Filter.ToQueryString(page: null, pageSize: null, print: false)">
+                <i data-lucide="download"></i> Export CSV
+            </a>
+        }
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.RangeError))
+{
+    <div class="card card-pad mb-4" style="border-color:#EFC4C4;">
+        <div class="text-sm font-semibold" style="color:var(--danger)">@Model.RangeError</div>
+        <div class="text-xs text-muted2 mt-1">Showing the default range (this month) instead.</div>
+    </div>
+}

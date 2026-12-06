@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Reports";
+    var isManager = ViewBag.IsManager as bool? ?? false;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Reports</h1>
+    <p class="text-sm text-muted2 mt-1">Real data from the database. All totals follow the same rules as the module pages and dashboard.</p>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+
+    <a asp-action="Inventory" class="card card-pad block" style="text-decoration:none;">
+        <div class="flex items-center gap-3 mb-2">
+            <span class="stat-icon"><i data-lucide="package"></i></span>
+            <div class="card-title">Inventory Report</div>
+        </div>
+        <p class="text-sm text-muted2">Current stock per ingredient with reorder levels, stock value and status. Snapshot of right now — no date range.</p>
+        <div class="text-xs font-semibold mt-3" style="color:var(--leaf)">Open report →</div>
+    </a>
+
+    <a asp-action="StockIn" class="card card-pad block" style="text-decoration:none;">
+        <div class="flex items-center gap-3 mb-2">
+            <span class="stat-icon"><i data-lucide="arrow-down-to-line"></i></span>
+            <div class="card-title">Stock-In Report</div>
+        </div>
+        <p class="text-sm text-muted2">Every stock increase: purchases, adjustments and order-cancellation restores, with purchase-line values where available.</p>
+        <div class="text-xs font-semibold mt-3" style="color:var(--leaf)">Open report →</div>
+    </a>
+
+    <a asp-action="StockOut" class="card card-pad block" style="text-decoration:none;">
+        <div class="flex items-center gap-3 mb-2">
+            <span class="stat-icon"><i data-lucide="arrow-up-from-line"></i></span>
+            <div class="card-title">Stock-Out Report</div>
+        </div>
+        <p class="text-sm text-muted2">Every stock decrease: order usage, wastage, manual stock-outs and negative adjustments.</p>
+        <div class="text-xs font-semibold mt-3" style="color:var(--leaf)">Open report →</div>
+    </a>
+
+    @if (isManager)
+    {
+        <a asp-action="Orders" class="card card-pad block" style="text-decoration:none;">
+            <div class="flex items-center gap-3 mb-2">
+                <span class="stat-icon"><i data-lucide="receipt"></i></span>
+                <div class="card-title">Order Report</div>
+            </div>
+            <p class="text-sm text-muted2">Orders in a date range with revenue (completed only), in-pipeline value, average order value and sales by recipe.</p>
+            <div class="text-xs font-semibold mt-3" style="color:var(--leaf)">Open report →</div>
+        </a>
+
+        <a asp-action="Purchases" class="card card-pad block" style="text-decoration:none;">
+            <div class="flex items-center gap-3 mb-2">
+                <span class="stat-icon"><i data-lucide="shopping-cart"></i></span>
+                <div class="card-title">Purchase Report</div>
+            </div>
+            <p class="text-sm text-muted2">Purchases in a date range with line-based totals, supplier spending, awaiting-receipt value and cancellations.</p>
+            <div class="text-xs font-semibold mt-3" style="color:var(--leaf)">Open report →</div>
+        </a>
+    }
+</div>

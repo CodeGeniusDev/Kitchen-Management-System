@@ -91,9 +91,9 @@
                    asp-controller="Customers" asp-action="Index">
                     <i data-lucide="users"></i> Customers
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Reports">
+                <a class="nav-link @(currentController == "Reports" ? "active" : "")"
+                   asp-controller="Reports" asp-action="Index">
                     <i data-lucide="chart-column"></i> Reports
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
             </nav>
 

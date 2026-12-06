@@ -1,0 +1,171 @@
+@model KitchenManagementSystem.Models.OrderReport
+@{
+    ViewData["Title"] = "Order Report";
+    ViewBag.ReportTitle = "Order Report";
+    ViewBag.ExportAction = "ExportOrders";
+    var f = Model.Filter;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<h1 class="text-xl font-bold mb-4" style="color:var(--ink)">Order Report</h1>
+
+<partial name="_ReportTopBar" model="Model" />
+
+<!-- Filters -->
+<form method="get" class="card card-pad mb-4 filter-bar">
+    @foreach (var kv in f.ToPairs())
+    {
+        if (kv.Key is "search" or "status" or "customerId" or "sort" or "pageSize" or "page") { continue; }
+        <input type="hidden" name="@kv.Key" value="@kv.Value" />
+    }
+    <div class="flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[160px]">
+            <label class="label">Search (customer / id / notes)</label>
+            <input type="text" name="search" value="@f.Search" class="input" />
+        </div>
+        <div>
+            <label class="label">Status</label>
+            <select name="status" class="select">
+                <option value="" selected="@(f.Status == null)">All</option>
+                @foreach (var s in new[] { "Pending", "Preparing", "Completed", "Cancelled" })
+                {
+                    <option value="@s" selected="@(f.Status == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Customer</label>
+            <select name="customerId" class="select">
+                <option value="">All (incl. walk-in)</option>
+                @foreach (var c in Model.Customers)
+                {
+                    <option value="@c.Id" selected="@(f.CustomerId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Sort</label>
+            <select name="sort" class="select">
+                <option value="date_desc" selected="@(f.Sort == "date_desc")">Newest</option>
+                <option value="date_asc" selected="@(f.Sort == "date_asc")">Oldest</option>
+                <option value="total_desc" selected="@(f.Sort == "total_desc")">Total high→low</option>
+                <option value="total" selected="@(f.Sort == "total")">Total low→high</option>
+                <option value="customer" selected="@(f.Sort == "customer")">Customer</option>
+            </select>
+        </div>
+        <div>
+            <label class="label">Rows</label>
+            <select name="pageSize" class="select">
+                @foreach (var s in ReportPresets.PageSizes)
+                {
+                    <option value="@s" selected="@(Model.PageSize == s)">@s</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </div>
+</form>
+
+<!-- Summary: shared OrderMetrics rule (revenue = Completed only) -->
+<div class="grid grid-cols-2 xl:grid-cols-5 gap-4 mb-5">
+    <partial name="_StatCard" model='new StatCardModel("Revenue", "Rs " + Model.Revenue.ToString("N0"), "banknote", Dark: true, Sub: "Completed orders only")' />
+    <partial name="_StatCard" model='new StatCardModel("In pipeline", Model.PipelineCount.ToString("N0"), "loader", false, "Rs " + Model.PipelineValue.ToString("N0") + " pending/preparing")' />
+    <partial name="_StatCard" model='new StatCardModel("Cancelled", Model.CancelledCount.ToString("N0"), "x-circle")' />
+    <partial name="_StatCard" model='new StatCardModel("Avg order value", "Rs " + Model.AvgOrderValue.ToString("N0"), "trending-up", false, "Completed only")' />
+    <partial name="_StatCard" model='new StatCardModel("Orders", Model.TotalCount.ToString("N0"), "receipt", false, "matching filters")' />
+</div>
+
+<!-- Sales by recipe (non-cancelled orders in range - same rule as dashboard) -->
+<div class="card card-pad mb-5">
+    <div class="card-title mb-3">Sales by Recipe</div>
+    <div class="text-xs text-muted2 mb-3">Non-cancelled orders in this range (Pending + Preparing + Completed).</div>
+    @if (Model.TopRecipes.Count == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateModel("No sales yet", "Recipe sales appear once orders are placed.", "chef-hat")' />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Recipe</th><th class="text-right">Qty sold</th><th class="text-right">Revenue</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.TopRecipes)
+                    {
+                        <tr>
+                            <td class="font-medium">
+                                <a asp-controller="Recipes" asp-action="Details" asp-route-id="@r.RecipeId" style="color:var(--leaf)">@r.Name</a>
+                            </td>
+                            <td class="text-right">@r.QuantitySold</td>
+                            <td class="text-right font-semibold">Rs @r.Revenue.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Orders table -->
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th class="text-right">Items</th>
+                    <th class="text-right">Total</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7">
+                        <partial name="_EmptyState" model='new EmptyStateModel("No orders found", "Try a different range or filter.", "receipt")' />
+                    </td></tr>
+                }
+                @foreach (var r in Model.Items)
+                {
+                    <tr>
+                        <td class="font-semibold">
+                            <a asp-controller="Orders" asp-action="Details" asp-route-id="@r.Id" style="color:var(--leaf)">#@r.Id.ToString("D4")</a>
+                        </td>
+                        <td class="text-muted2">@r.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
+                        <td>@r.Customer</td>
+                        <td class="text-right">@r.ItemCount</td>
+                        <td class="text-right font-semibold">Rs @r.Total.ToString("N2")</td>
+                        <td><partial name="_StatusPill" model="@r.Status" /></td>
+                        <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline">View</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.IsPrint && Model.TotalPages > 1)
+    {
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 no-print">
+            <span class="text-xs text-muted2">Page @Model.Page of @Model.TotalPages</span>
+            <div class="flex gap-1">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page - 1)">← Prev</a>
+                }
+                @for (var i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+                {
+                    <a class="btn btn-sm @(i == Model.Page ? "btn-primary" : "btn-outline")"
+                       href="?@f.ToQueryString(page: i)">@i</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page + 1)">Next →</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<partial name="_ReportFooter" model="Model" />

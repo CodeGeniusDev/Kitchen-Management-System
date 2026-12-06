@@ -1,0 +1,150 @@
+@model KitchenManagementSystem.Models.InventoryReport
+@{
+    ViewData["Title"] = "Inventory Report";
+    ViewBag.ReportTitle = "Inventory Report";
+    ViewBag.ShowRange = false;
+    ViewBag.ExportAction = "ExportInventory";
+    var f = Model.Filter;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<h1 class="text-xl font-bold mb-1" style="color:var(--ink)">Inventory Report</h1>
+<div class="text-sm text-muted2 mb-4">Snapshot of current stock — <strong>not</strong> date-filtered.</div>
+
+<partial name="_ReportTopBar" model="Model" />
+
+<!-- Filters -->
+<form method="get" class="card card-pad mb-4 filter-bar">
+    <div class="flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[160px]">
+            <label class="label">Search</label>
+            <input type="text" name="search" value="@f.Search" class="input" placeholder="Ingredient or category" />
+        </div>
+        <div>
+            <label class="label">Category</label>
+            <select name="categoryId" class="select">
+                <option value="">All</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(f.CategoryId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Stock status</label>
+            <select name="stockStatus" class="select">
+                <option value="" selected="@(f.StockStatus == null)">All</option>
+                <option value="instock" selected="@(f.StockStatus == "instock")">In stock</option>
+                <option value="low" selected="@(f.StockStatus == "low")">Low</option>
+                <option value="out" selected="@(f.StockStatus == "out")">Out</option>
+            </select>
+        </div>
+        <div>
+            <label class="label">Sort</label>
+            <select name="sort" class="select">
+                <option value="name" selected="@(f.Sort == "name")">Name A–Z</option>
+                <option value="name_desc" selected="@(f.Sort == "name_desc")">Name Z–A</option>
+                <option value="stock" selected="@(f.Sort == "stock")">Stock low→high</option>
+                <option value="stock_desc" selected="@(f.Sort == "stock_desc")">Stock high→low</option>
+                @if (ViewBag.IsManager as bool? == true)
+                {
+                    <option value="value_desc" selected="@(f.Sort == "value_desc")">Stock value high→low</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Rows</label>
+            <select name="pageSize" class="select">
+                @foreach (var s in ReportPresets.PageSizes)
+                {
+                    <option value="@s" selected="@(Model.PageSize == s)">@s</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </div>
+</form>
+
+<!-- Summary -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+    <partial name="_StatCard" model='new StatCardModel("Ingredients", Model.IngredientCount.ToString("N0"), "carrot")' />
+    <partial name="_StatCard" model='new StatCardModel("Low stock", Model.LowCount.ToString("N0"), "triangle-alert")' />
+    <partial name="_StatCard" model='new StatCardModel("Out of stock", Model.OutCount.ToString("N0"), "x-circle")' />
+    @if (ViewBag.IsManager as bool? == true)
+    {
+        <partial name="_StatCard" model='new StatCardModel("Stock value", "Rs " + (Model.TotalStockValue ?? 0m).ToString("N0"), "banknote", Dark: true)' />
+    }
+    else
+    {
+        <partial name="_StatCard" model='new StatCardModel("Filtered rows", Model.TotalCount.ToString("N0"), "filter")' />
+    }
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Category</th>
+                    <th class="text-right">Stock</th>
+                    <th class="text-right">Reorder at</th>
+                    @if (ViewBag.IsManager as bool? == true)
+                    {
+                        <th class="text-right">Unit cost</th>
+                        <th class="text-right">Stock value</th>
+                    }
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="@(ViewBag.IsManager as bool? == true ? 7 : 5)">
+                        <partial name="_EmptyState" model='new EmptyStateModel("No ingredients found", "Try a different search or filter.", "package-search")' />
+                    </td></tr>
+                }
+                @foreach (var r in Model.Items)
+                {
+                    <tr>
+                        <td class="font-medium">@r.Name</td>
+                        <td class="text-muted2">@r.Category</td>
+                        <td class="text-right font-semibold">@r.Stock.ToString("0.##") @r.Unit</td>
+                        <td class="text-right text-muted2">@r.ReorderLevel.ToString("0.##") @r.Unit</td>
+                        @if (ViewBag.IsManager as bool? == true)
+                        {
+                            <td class="text-right text-muted2">Rs @(r.UnitCost ?? 0m).ToString("0.00")</td>
+                            <td class="text-right font-semibold">Rs @(r.StockValue ?? 0m).ToString("N0")</td>
+                        }
+                        <td><partial name="_StatusPill" model="@r.Status" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.IsPrint && Model.TotalPages > 1)
+    {
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 no-print">
+            <span class="text-xs text-muted2">Page @Model.Page of @Model.TotalPages</span>
+            <div class="flex gap-1">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page - 1)">← Prev</a>
+                }
+                @for (var i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+                {
+                    <a class="btn btn-sm @(i == Model.Page ? "btn-primary" : "btn-outline")"
+                       href="?@f.ToQueryString(page: i)">@i</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page + 1)">Next →</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<partial name="_ReportFooter" model="Model" />

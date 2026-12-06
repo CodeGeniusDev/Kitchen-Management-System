@@ -483,3 +483,21 @@ body {
   .page { padding: 16px; }
 }
 .sidebar-toggle { display: none; }
+
+/* ---------- Print (reports) ---------- */
+.print-only { display: none; }
+@media print {
+  .print-only { display: block !important; }
+  .sidebar, .sidebar-overlay, .topbar, .app-footer, .no-print,
+  .filter-bar, .page-loader, .toast-wrap { display: none !important; }
+  body { background: #fff !important; }
+  .main-col { margin-left: 0 !important; }
+  .page { padding: 0 !important; }
+  .card { box-shadow: none !important; border: 1px solid #ddd !important; break-inside: avoid; }
+  .table-wrap { overflow: visible !important; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  a { color: #000 !important; text-decoration: none; }
+}

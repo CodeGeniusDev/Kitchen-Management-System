@@ -1,0 +1,32 @@
+@model ReportViewBase
+@* Audit-friendly footer + print-only report header. *@
+@{
+    var generatedBy = ViewBag.GeneratedBy as string ?? "";
+    var generatedAt = ViewBag.GeneratedAt as DateTime?;
+    var title = ViewBag.ReportTitle as string ?? "Report";
+}
+
+@* Print-only header: visible only on paper *@
+<div class="print-only mb-4">
+    <h1 style="font-size:18px;font-weight:700;">@title</h1>
+    <div style="font-size:11px;color:#333;">
+        @if (!string.IsNullOrEmpty(Model.RangeLabel)) { <span>Period: @Model.RangeLabel · </span> }
+        Generated: @(generatedAt?.ToString("yyyy-MM-dd HH:mm")) by @generatedBy
+    </div>
+    <div style="font-size:10px;color:#555;">Filters: @Model.Filter.FiltersSummary()</div>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 text-xs text-muted2 no-print"
+     style="border-top:1px solid var(--line)">
+    <span>
+        @Model.TotalCount.ToString("N0") row(s)
+        @if (Model.IsPrint && Model.PrintLimitHit)
+        {
+            <span style="color:var(--danger)">— print limited to @ReportPresets.PrintRowLimit.ToString("N0") rows</span>
+        }
+    </span>
+    <span>
+        Generated @(generatedAt?.ToString("MMM d, yyyy h:mm tt")) by <strong>@generatedBy</strong>
+        · @Model.Filter.FiltersSummary()
+    </span>
+</div>

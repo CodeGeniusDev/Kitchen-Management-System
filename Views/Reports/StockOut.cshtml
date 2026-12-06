@@ -1,0 +1,165 @@
+@model KitchenManagementSystem.Models.StockMovementReport
+@{
+    ViewData["Title"] = "Stock-Out Report";
+    ViewBag.ReportTitle = "Stock-Out Report";
+    ViewBag.ExportAction = "ExportStockOut";
+    var f = Model.Filter;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<h1 class="text-xl font-bold mb-4" style="color:var(--ink)">Stock-Out Report</h1>
+<div class="text-sm text-muted2 mb-1">All stock decreases: order usage, wastage, manual stock-outs and negative adjustments.</div>
+
+<partial name="_ReportTopBar" model="Model" />
+
+<!-- Filters -->
+<form method="get" class="card card-pad mb-4 filter-bar">
+    @foreach (var kv in f.ToPairs())
+    {
+        if (kv.Key is "reason" or "ingredientId" or "categoryId" or "sort" or "pageSize" or "page") { continue; }
+        <input type="hidden" name="@kv.Key" value="@kv.Value" />
+    }
+    <div class="flex flex-wrap items-end gap-3">
+        <div>
+            <label class="label">Ingredient</label>
+            <select name="ingredientId" class="select">
+                <option value="">All</option>
+                @foreach (var i in Model.Ingredients)
+                {
+                    <option value="@i.Id" selected="@(f.IngredientId == i.Id)">@i.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Category</label>
+            <select name="categoryId" class="select">
+                <option value="">All</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(f.CategoryId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Reason</label>
+            <select name="reason" class="select">
+                <option value="" selected="@(f.Reason == null)">All</option>
+                <option value="order" selected="@(f.Reason == "order")">Order usage</option>
+                <option value="manual" selected="@(f.Reason == "manual")">Manual stock out</option>
+                <option value="wastage" selected="@(f.Reason == "wastage")">Wastage</option>
+                <option value="adjustment" selected="@(f.Reason == "adjustment")">Adjustment</option>
+            </select>
+        </div>
+        <div>
+            <label class="label">Sort</label>
+            <select name="sort" class="select">
+                <option value="date_desc" selected="@(f.Sort == "date_desc")">Newest</option>
+                <option value="date_asc" selected="@(f.Sort == "date_asc")">Oldest</option>
+                <option value="ingredient" selected="@(f.Sort == "ingredient")">Ingredient</option>
+                <option value="qty_desc" selected="@(f.Sort == "qty_desc")">Qty high→low</option>
+            </select>
+        </div>
+        <div>
+            <label class="label">Rows</label>
+            <select name="pageSize" class="select">
+                @foreach (var s in ReportPresets.PageSizes)
+                {
+                    <option value="@s" selected="@(Model.PageSize == s)">@s</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </div>
+</form>
+
+<!-- Summary -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+    <partial name="_StatCard" model='new StatCardModel("Movements", Model.MovementCount.ToString("N0"), "arrow-up-from-line")' />
+    <partial name="_StatCard" model='new StatCardModel("Total quantity", Model.TotalQuantity.ToString("0.##"), "scale", false, "mixed units")' />
+    <partial name="_StatCard" model='new StatCardModel("Ingredients affected", Model.ByIngredient.Count.ToString("N0"), "carrot")' />
+    <partial name="_StatCard" model='new StatCardModel("Wastage", Model.WastageQuantity.ToString("0.##"), "trash-2", false, Model.WastageCount + " movement(s)")' />
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-5">
+    <!-- By ingredient -->
+    <div class="card card-pad">
+        <div class="card-title mb-3">By Ingredient</div>
+        @if (Model.ByIngredient.Count == 0)
+        {
+            <div class="text-sm text-muted2">No movements in this range.</div>
+        }
+        else
+        {
+            <ul class="space-y-2">
+                @foreach (var g in Model.ByIngredient)
+                {
+                    <li class="flex items-center justify-between text-sm">
+                        <span class="font-medium" style="color:var(--ink)">@g.Name</span>
+                        <span class="text-muted2 text-xs">@g.Quantity.ToString("0.##") @g.Unit</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <!-- Movements table -->
+    <div class="card xl:col-span-2">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Ingredient</th>
+                        <th class="text-right">Qty</th>
+                        <th>Reason</th>
+                        <th>Reference</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr><td colspan="6">
+                            <partial name="_EmptyState" model='new EmptyStateModel("No stock-outs found", "Try a different range or filter.", "arrow-up-from-line")' />
+                        </td></tr>
+                    }
+                    @foreach (var r in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-muted2 whitespace-nowrap">@r.Date.ToString("MMM d, h:mm tt")</td>
+                            <td class="font-medium">@r.Ingredient <span class="text-muted2 text-xs">(@r.Category)</span></td>
+                            <td class="text-right font-semibold">@r.Quantity.ToString("0.##") @r.Unit</td>
+                            <td class="text-muted2">@r.Source</td>
+                            <td class="text-muted2 text-xs">@(r.Reference ?? "—")</td>
+                            <td class="text-muted2 text-xs">@(r.Notes ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.IsPrint && Model.TotalPages > 1)
+        {
+            <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 no-print">
+                <span class="text-xs text-muted2">Page @Model.Page of @Model.TotalPages</span>
+                <div class="flex gap-1">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page - 1)">← Prev</a>
+                    }
+                    @for (var i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+                    {
+                        <a class="btn btn-sm @(i == Model.Page ? "btn-primary" : "btn-outline")"
+                           href="?@f.ToQueryString(page: i)">@i</a>
+                    }
+                    @if (Model.Page < Model.TotalPages)
+                    {
+                        <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page + 1)">Next →</a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<partial name="_ReportFooter" model="Model" />

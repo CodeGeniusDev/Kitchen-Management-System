@@ -1,0 +1,139 @@
+@model KitchenManagementSystem.Models.PurchaseReport
+@{
+    ViewData["Title"] = "Purchase Report";
+    ViewBag.ReportTitle = "Purchase Report";
+    ViewBag.ExportAction = "ExportPurchases";
+    var f = Model.Filter;
+    var isCustom = ViewBag.Preset as string == "custom";
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<h1 class="text-xl font-bold mb-4" style="color:var(--ink)">Purchase Report</h1>
+
+<partial name="_ReportTopBar" model="Model" />
+
+<!-- Filters (hidden inputs preserve preset/range) -->
+<form method="get" class="card card-pad mb-4 filter-bar">
+    @foreach (var kv in f.ToPairs())
+    {
+        if (kv.Key is "search" or "status" or "supplierId" or "sort" or "pageSize" or "page") { continue; }
+        <input type="hidden" name="@kv.Key" value="@kv.Value" />
+    }
+    <div class="flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[160px]">
+            <label class="label">Search (supplier / id)</label>
+            <input type="text" name="search" value="@f.Search" class="input" />
+        </div>
+        <div>
+            <label class="label">Status</label>
+            <select name="status" class="select">
+                <option value="" selected="@(f.Status == null)">All</option>
+                @foreach (var s in new[] { "Ordered", "Received", "Cancelled" })
+                {
+                    <option value="@s" selected="@(f.Status == s)">@s</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Supplier</label>
+            <select name="supplierId" class="select">
+                <option value="">All</option>
+                @foreach (var s in Model.Suppliers)
+                {
+                    <option value="@s.Id" selected="@(f.SupplierId == s.Id)">@s.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="label">Sort</label>
+            <select name="sort" class="select">
+                <option value="date_desc" selected="@(f.Sort == "date_desc")">Newest</option>
+                <option value="date_asc" selected="@(f.Sort == "date_asc")">Oldest</option>
+                <option value="total_desc" selected="@(f.Sort == "total_desc")">Total high→low</option>
+                <option value="total" selected="@(f.Sort == "total")">Total low→high</option>
+                <option value="supplier" selected="@(f.Sort == "supplier")">Supplier</option>
+            </select>
+        </div>
+        <div>
+            <label class="label">Rows</label>
+            <select name="pageSize" class="select">
+                @foreach (var s in ReportPresets.PageSizes)
+                {
+                    <option value="@s" selected="@(Model.PageSize == s)">@s</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </div>
+</form>
+
+<!-- Summary -->
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+    <partial name="_StatCard" model='new StatCardModel("Purchases", Model.PurchaseCount.ToString("N0"), "shopping-cart")' />
+    <partial name="_StatCard" model='new StatCardModel("Received spent", "Rs " + Model.ReceivedSpent.ToString("N0"), "banknote", Dark: true, Sub: "line-based totals")' />
+    <partial name="_StatCard" model='new StatCardModel("Awaiting receipt", "Rs " + Model.AwaitingValue.ToString("N0"), "clock", false, "Ordered purchases")' />
+    <partial name="_StatCard" model='new StatCardModel("Cancelled", Model.CancelledCount.ToString("N0"), "x-circle")' />
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Supplier</th>
+                    <th>Items</th>
+                    <th class="text-right">Total</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7">
+                        <partial name="_EmptyState" model='new EmptyStateModel("No purchases found", "Try a different range or filter.", "shopping-cart")' />
+                    </td></tr>
+                }
+                @foreach (var r in Model.Items)
+                {
+                    <tr>
+                        <td class="font-semibold">#@r.Id</td>
+                        <td class="text-muted2">@r.PurchaseDate.ToString("MMM d, yyyy")</td>
+                        <td>@r.Supplier</td>
+                        <td>@r.ItemCount</td>
+                        <td class="text-right font-semibold">Rs @r.Total.ToString("N2")</td>
+                        <td><partial name="_StatusPill" model="@r.Status" /></td>
+                        <td><a asp-controller="Purchases" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline">View</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.IsPrint && Model.TotalPages > 1)
+    {
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 no-print">
+            <span class="text-xs text-muted2">Page @Model.Page of @Model.TotalPages</span>
+            <div class="flex gap-1">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page - 1)">← Prev</a>
+                }
+                @for (var i = Math.Max(1, Model.Page - 2); i <= Math.Min(Model.TotalPages, Model.Page + 2); i++)
+                {
+                    <a class="btn btn-sm @(i == Model.Page ? "btn-primary" : "btn-outline")"
+                       href="?@f.ToQueryString(page: i)">@i</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a class="btn btn-sm btn-outline" href="?@f.ToQueryString(page: Model.Page + 1)">Next →</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<partial name="_ReportFooter" model="Model" />
