@@ -87,7 +87,7 @@
                 @foreach (var p in Model.RecentPurchases)
                 {
                     <tr>
-                        <td>@p.PurchaseDate.ToString("dd MMM yyyy")</td>
+                        <td><a asp-controller="Purchases" asp-action="Details" asp-route-id="@p.Id" class="font-semibold" style="color:var(--brand)">#@p.Id</a><br /><span class="text-xs text-muted2">@p.PurchaseDate.ToString("dd MMM yyyy")</span></td>
                         <td class="text-right">@p.TotalAmount.ToString("N2")</td>
                         <td><partial name="_StatusPill" model="@p.Status.ToString()" /></td>
                         <td class="text-muted2">@(p.Notes ?? "—")</td>

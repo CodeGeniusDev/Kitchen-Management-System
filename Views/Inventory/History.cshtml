@@ -19,13 +19,6 @@
         KitchenManagementSystem.Models.TransactionType.Wastage => "Wastage",
         _ => t.ToString()
     };
-
-    string TypePill(KitchenManagementSystem.Models.TransactionType t) => t switch
-    {
-        KitchenManagementSystem.Models.TransactionType.Purchase => "In stock",
-        KitchenManagementSystem.Models.TransactionType.Sale or KitchenManagementSystem.Models.TransactionType.Wastage => "Out of stock",
-        _ => "Low stock"
-    };
 }
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>

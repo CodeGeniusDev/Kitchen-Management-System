@@ -296,6 +296,10 @@
     });
 
     // ---------- Modal helper ----------
+    document.addEventListener('click', (e) => {
+        const opener = e.target.closest('[data-modal-open]');
+        if (opener) window.kmModal && window.kmModal.show(opener.getAttribute('data-modal-open'));
+    });
     window.kmModal = {
         show(id) {
             const el = document.getElementById(id);

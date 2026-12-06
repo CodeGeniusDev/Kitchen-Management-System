@@ -1,0 +1,56 @@
+@model KitchenManagementSystem.Models.Purchase
+@{
+    ViewData["Title"] = $"Delete Purchase #{Model.Id}";
+    var itemCount = ViewBag.ItemCount as int? ?? 0;
+    var stockTxCount = ViewBag.StockTxCount as int? ?? 0;
+    var canManage = ViewBag.CanManage as bool? ?? false;
+    var blocked = Model.Status == KitchenManagementSystem.Models.PurchaseStatus.Received || stockTxCount > 0;
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">Delete Purchase #@Model.Id</h1>
+</div>
+
+<div class="card card-pad" style="max-width:640px;">
+    @if (blocked)
+    {
+        <div class="alert alert-error mb-4">
+            <strong>Cannot delete this purchase.</strong>
+            @if (Model.Status == KitchenManagementSystem.Models.PurchaseStatus.Received)
+            {
+                <text>It was received and already added stock to inventory. Stock reversal is not supported.</text>
+            }
+            else if (stockTxCount > 0)
+            {
+                <text>It produced @stockTxCount stock transaction(s), so it cannot be removed.</text>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-sm mb-1" style="color:var(--ink)">
+            Are you sure you want to delete <strong>Purchase #@Model.Id</strong>?
+        </p>
+        <ul class="text-sm mb-4 list-disc pl-5" style="color:var(--muted)">
+            <li>@itemCount item line(s) will be deleted</li>
+            <li>Supplier: @Model.SupplierId · Date: @Model.PurchaseDate.ToString("yyyy-MM-dd") · Total: @Model.TotalAmount.ToString("N2")</li>
+            <li>Status: @Model.Status — no stock was ever added, so nothing else changes</li>
+        </ul>
+        <p class="text-sm mb-4" style="color:var(--muted)">This action cannot be undone.</p>
+    }
+
+    <div class="flex gap-2">
+        @if (!blocked && canManage)
+        {
+            <form method="post" asp-action="DeleteConfirmed" asp-route-id="@Model.Id">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm" style="background:var(--danger);color:#fff;">
+                    <i data-lucide="trash-2"></i> Yes, Delete Purchase
+                </button>
+            </form>
+        }
+        <a asp-action="Index" class="btn btn-outline">@(blocked ? "Back to Purchases" : "Cancel")</a>
+    </div>
+</div>

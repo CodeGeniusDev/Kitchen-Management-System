@@ -79,9 +79,9 @@
                    asp-controller="Recipes" asp-action="Index">
                     <i data-lucide="book-open"></i> Recipes
                 </a>
-                <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Purchases">
+                <a class="nav-link @(currentController == "Purchases" ? "active" : "")"
+                   asp-controller="Purchases" asp-action="Index">
                     <i data-lucide="shopping-cart"></i> Purchases
-                    <span class="ml-auto badge-count" style="background:rgba(255,255,255,.14);color:#9DB8AA;">Soon</span>
                 </a>
                 <a class="nav-link" asp-controller="Home" asp-action="ComingSoon" asp-route-module="Orders">
                     <i data-lucide="receipt"></i> Orders

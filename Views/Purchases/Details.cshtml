@@ -1,0 +1,202 @@
+@model KitchenManagementSystem.Services.PurchaseDetails
+@{
+    var p = Model.Purchase;
+    ViewData["Title"] = $"Purchase #{p.Id}";
+    var canManage = ViewBag.CanManage as bool? ?? false;
+    var isOrdered = p.Status == KitchenManagementSystem.Models.PurchaseStatus.Ordered;
+    var totalItemsQty = Model.Items.Sum(i => i.Quantity);
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="flex items-center justify-between mb-5">
+    <div>
+        <h1 class="text-xl font-bold" style="color:var(--ink)">Purchase #@p.Id</h1>
+        <p class="text-sm text-muted2 mt-0.5">@Model.SupplierName · @p.PurchaseDate.ToString("yyyy-MM-dd")</p>
+    </div>
+    <div class="flex items-center gap-2">
+        <a asp-action="Index" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back</a>
+        @if (canManage && isOrdered)
+        {
+            <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline"><i data-lucide="pencil"></i> Edit</a>
+        }
+        @if (canManage)
+        {
+            <a asp-action="Delete" asp-route-id="@p.Id" class="btn btn-outline" style="color:var(--danger);border-color:#EFC4C4;"><i data-lucide="trash-2"></i> Delete</a>
+        }
+    </div>
+</div>
+
+<!-- Status banner -->
+@if (isOrdered)
+{
+    <div class="alert alert-warning mb-4">
+        This purchase is <strong>Ordered</strong> — stock has not been added yet. Receive it to add stock to inventory.
+    </div>
+}
+else if (p.Status == KitchenManagementSystem.Models.PurchaseStatus.Cancelled)
+{
+    <div class="alert alert-error mb-4">This purchase was <strong>cancelled</strong> — it never touched stock.</div>
+}
+else
+{
+    <div class="alert alert-success mb-4">
+        This purchase was <strong>received</strong> on @p.PurchaseDate.ToString("yyyy-MM-dd") — @Model.StockTransactions.Count stock transaction(s) created.
+    </div>
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <!-- Items -->
+    <div class="card lg:col-span-2">
+        <div class="card-pad">
+            <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Items</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Ingredient</th>
+                            <th class="text-right">Qty</th>
+                            <th>Unit</th>
+                            <th class="text-right">Unit cost</th>
+                            <th class="text-right">Line total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var i in Model.Items)
+                        {
+                            <tr>
+                                <td class="font-medium">@i.IngredientName</td>
+                                <td class="text-right">@i.Quantity.ToString("N2")</td>
+                                <td>@i.Unit</td>
+                                <td class="text-right">@i.UnitCost.ToString("N2")</td>
+                                <td class="text-right font-semibold">@((i.Quantity * i.UnitCost).ToString("N2"))</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" class="text-right font-bold">Total</td>
+                            <td class="text-right font-bold" style="color:var(--ink)">@p.TotalAmount.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side info -->
+    <div class="flex flex-col gap-4">
+        <div class="card card-pad">
+            <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Details</h2>
+            <dl class="text-sm flex flex-col gap-2">
+                <div class="flex justify-between"><dt class="text-muted2">Supplier</dt><dd class="font-medium">@Model.SupplierName</dd></div>
+                <div class="flex justify-between"><dt class="text-muted2">Purchase date</dt><dd>@p.PurchaseDate.ToString("yyyy-MM-dd")</dd></div>
+                <div class="flex justify-between"><dt class="text-muted2">Status</dt><dd><partial name="_StatusPill" model="@p.Status.ToString()" /></dd></div>
+                <div class="flex justify-between"><dt class="text-muted2">Items</dt><dd>@Model.Items.Count</dd></div>
+                <div class="flex justify-between"><dt class="text-muted2">Total</dt><dd class="font-bold" style="color:var(--ink)">@p.TotalAmount.ToString("N2")</dd></div>
+                @if (!string.IsNullOrWhiteSpace(p.Notes))
+                {
+                    <div class="pt-2" style="border-top:1px solid var(--line)">
+                        <dt class="text-muted2 mb-1">Notes</dt>
+                        <dd>@p.Notes</dd>
+                    </div>
+                }
+            </dl>
+        </div>
+
+        @if (isOrdered && canManage)
+        {
+            <div class="card card-pad">
+                <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Actions</h2>
+                <div class="flex flex-col gap-2">
+                    <!-- Receive: confirmation modal lists what will be added -->
+                    <button type="button" class="btn btn-success w-full" data-modal-open="receiveModal">
+                        <i data-lucide="package-check"></i> Receive Purchase
+                    </button>
+                    <button type="button" class="btn btn-outline w-full" data-modal-open="cancelModal">
+                        <i data-lucide="x-circle"></i> Cancel Purchase
+                    </button>
+                    <p class="text-xs text-muted2 m-0">Receiving adds stock for each item exactly once.</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Stock transactions created by this purchase (only if received) -->
+@if (Model.StockTransactions.Any())
+{
+    <div class="card mt-5">
+        <div class="card-pad">
+            <h2 class="text-base font-bold mb-3" style="color:var(--ink)">Stock transactions (from receiving)</h2>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Ingredient</th>
+                            <th>Type</th>
+                            <th class="text-right">Quantity</th>
+                            <th>Reference</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in Model.StockTransactions)
+                        {
+                            <tr>
+                                <td class="whitespace-nowrap">@t.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@t.IngredientName</td>
+                                <td><partial name="_StatusPill" model="@t.TransactionType.ToString()" /></td>
+                                <td class="text-right font-semibold">@t.Quantity.ToString("N2")</td>
+                                <td><code class="text-xs">@t.Reference</code></td>
+                                <td class="text-muted2">@t.Notes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Receive confirmation modal -->
+@if (isOrdered && canManage)
+{
+    var receiveItems = string.Join("", Model.Items.Select(i =>
+        $"<li><strong>{System.Net.WebUtility.HtmlEncode(i.IngredientName)}</strong>: {i.Quantity:N2} {System.Net.WebUtility.HtmlEncode(i.Unit)}</li>"));
+    var receiveBody =
+        "<p class='text-sm mb-3' style='color:var(--muted)'>This will add the following to stock:</p>" +
+        "<ul class='text-sm mb-3 list-disc pl-5' style='color:var(--ink)'>" + receiveItems + "</ul>" +
+        "<p class='text-xs mb-4' style='color:var(--muted)'>Stock transactions will be recorded with reference <code>PO-" + p.Id + "</code>.</p>" +
+        "<form method='post' action='" + Url.Action("Receive", new { id = p.Id }) + "' class='receive-form'>" +
+        "@Html.AntiForgeryToken()" +
+        "<div class='flex justify-end gap-2'>" +
+        "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
+        "<button type='submit' class='rounded-lg bg-success hover:opacity-90 text-white text-sm font-semibold px-4 py-2'>Receive &amp; Add Stock</button>" +
+        "</div></form>";
+
+    var cancelBody =
+        "<p class='text-sm mb-4' style='color:var(--muted)'>This purchase will be marked as <strong>Cancelled</strong>. It will not add any stock and cannot be received later.</p>" +
+        "<form method='post' action='" + Url.Action("Cancel", new { id = p.Id }) + "'>" +
+        "@Html.AntiForgeryToken()" +
+        "<div class='flex justify-end gap-2'>" +
+        "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
+        "<button type='submit' class='rounded-lg bg-danger hover:bg-red-700 text-white text-sm font-semibold px-4 py-2'>Cancel Purchase</button>" +
+        "</div></form>";
+
+    <partial name="_Modal" model="@(new KitchenManagementSystem.Models.ModalModel("receiveModal", "Receive Purchase #" + p.Id + "?", receiveBody))" />
+    <partial name="_Modal" model="@(new KitchenManagementSystem.Models.ModalModel("cancelModal", "Cancel Purchase #" + p.Id + "?", cancelBody))" />
+}
+
+@section Scripts {
+<script>
+// Disable receive button after click to prevent double-submit (server still guarantees once).
+document.querySelectorAll('form[action*="Receive"]').forEach(f => {
+    f.addEventListener('submit', function () {
+        const btn = f.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.innerHTML = 'Receiving…'; }
+    });
+});
+</script>
+}

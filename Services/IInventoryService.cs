@@ -1,4 +1,5 @@
 using KitchenManagementSystem.Models;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace KitchenManagementSystem.Services;
 
@@ -73,6 +74,15 @@ public interface IInventoryService
     // ---- Writes (all go through the single transactional core) ----
     Task<StockOpResult> StockInAsync(int ingredientId, decimal quantity,
         decimal? unitCost, string? reference, string? notes);
+
+    /// <summary>
+    /// Stock In participating in a CALLER-OWNED transaction (e.g. purchase
+    /// receiving). Does NOT commit or roll back - the caller controls the
+    /// transaction lifetime. On failure returns Ok=false and the caller
+    /// should roll back its own transaction.
+    /// </summary>
+    Task<StockOpResult> StockInInTransactionAsync(int ingredientId, decimal quantity,
+        string? reference, string? notes, IDbContextTransaction ambientTx);
     Task<StockOpResult> StockOutAsync(int ingredientId, decimal quantity,
         string? reason, string? reference);
     Task<StockOpResult> AdjustAsync(int ingredientId, decimal countedQuantity, string reason);

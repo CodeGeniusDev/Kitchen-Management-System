@@ -1,0 +1,212 @@
+@model KitchenManagementSystem.Models.PurchaseFormModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit Purchase" : "New Purchase";
+    var picksJson = ViewBag.IngredientPicks as string ?? "[]";
+}
+
+<span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
+
+<div class="mb-5">
+    <h1 class="text-xl font-bold" style="color:var(--ink)">@ViewData["Title"]</h1>
+    <p class="text-sm text-muted2 mt-1">@(isEdit ? "Update this ordered purchase." : "Create a purchase order - it starts as 'Ordered'.")</p>
+</div>
+
+<form method="post" id="purchaseForm" class="card card-pad" style="max-width:860px;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <!-- Header fields -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label asp-for="SupplierId" class="label"></label>
+            <select asp-for="SupplierId" class="select" asp-items="ViewBag.Suppliers">
+                <option value="">-- Select supplier --</option>
+            </select>
+            <span asp-validation-for="SupplierId" class="field-error"></span>
+            <p class="text-xs text-muted2 mt-1">Only active suppliers appear here.</p>
+        </div>
+        <div>
+            <label asp-for="PurchaseDate" class="label"></label>
+            <input asp-for="PurchaseDate" type="date" class="input" />
+            <span asp-validation-for="PurchaseDate" class="field-error"></span>
+        </div>
+        <div class="md:col-span-2">
+            <label asp-for="Notes" class="label"></label>
+            <input asp-for="Notes" class="input" maxlength="1000" placeholder="e.g. Weekly vegetable order" />
+            <span asp-validation-for="Notes" class="field-error"></span>
+        </div>
+    </div>
+
+    <!-- Item lines editor -->
+    <div class="mt-6">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold" style="color:var(--ink)">Items</h2>
+            <button type="button" id="addLineBtn" class="btn btn-sm btn-outline">
+                <i data-lucide="plus"></i> Add Item
+            </button>
+        </div>
+
+        <div id="linesContainer" class="flex flex-col gap-3">
+            @for (var i = 0; i < Model.Lines.Count; i++)
+            {
+                <div class="purchase-line grid grid-cols-1 sm:grid-cols-[1fr_100px_110px_110px_40px] gap-2 items-end card" style="padding:12px;">
+                    <div>
+                        <label class="label">Ingredient</label>
+                        <select name="Lines[@i].IngredientId" class="select line-ing">
+                            <option value="">-- Select --</option>
+                            @foreach (var p in System.Text.Json.JsonSerializer.Deserialize<List<KitchenManagementSystem.Services.PurchaseIngredientPick>>(picksJson) ?? new())
+                            {
+                                <option value="@p.Id" selected="@(Model.Lines[i].IngredientId == p.Id)">@p.Name (@p.Unit)</option>
+                            }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">Qty</label>
+                        <input name="Lines[@i].Quantity" type="number" step="0.01" min="0.01"
+                               value="@Model.Lines[i].Quantity" class="input line-qty" />
+                    </div>
+                    <div>
+                        <label class="label">Unit cost</label>
+                        <input name="Lines[@i].UnitCost" type="number" step="0.01" min="0"
+                               value="@Model.Lines[i].UnitCost" class="input line-cost-input" />
+                    </div>
+                    <div>
+                        <label class="label">Line total</label>
+                        <input class="input line-total" value="" readonly tabindex="-1" />
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline line-remove" title="Remove line"
+                                style="color:var(--danger);border-color:#EFC4C4;">
+                            <i data-lucide="trash-2"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+        <p id="noLinesMsg" class="text-sm text-muted2 @(Model.Lines.Count > 0 ? "hidden" : "")">
+            No items yet — click "Add Item" to add the first line.
+        </p>
+
+        <!-- Live total preview (client-side; server recalculates) -->
+        <div class="card card-pad mt-4 flex items-center gap-8">
+            <div>
+                <div class="label">Estimated total (preview)</div>
+                <div class="text-lg font-bold" style="color:var(--ink)" id="totalPreview">0.00</div>
+            </div>
+            <p class="text-xs text-muted2 m-0">Preview only — the server always recalculates totals on save.</p>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-error mt-4">
+            @Html.ValidationSummary(false)
+        </div>
+    }
+
+    <div class="flex gap-2 pt-4">
+        <button type="submit" class="btn btn-success">
+            <i data-lucide="@(isEdit ? "check" : "plus")"></i> @(isEdit ? "Save Changes" : "Create Purchase")
+        </button>
+        <a asp-action="Index" class="btn btn-outline">Cancel</a>
+    </div>
+</form>
+
+<template id="lineTemplate">
+    <div class="purchase-line grid grid-cols-1 sm:grid-cols-[1fr_100px_110px_110px_40px] gap-2 items-end card" style="padding:12px;">
+        <div>
+            <label class="label">Ingredient</label>
+            <select name="__ing__" class="select line-ing">
+                <option value="">-- Select --</option>
+            </select>
+        </div>
+        <div>
+            <label class="label">Qty</label>
+            <input name="__qty__" type="number" step="0.01" min="0.01" class="input line-qty" />
+        </div>
+        <div>
+            <label class="label">Unit cost</label>
+            <input name="__cost__" type="number" step="0.01" min="0" class="input line-cost-input" />
+        </div>
+        <div>
+            <label class="label">Line total</label>
+            <input class="input line-total" value="" readonly tabindex="-1" />
+        </div>
+        <div>
+            <button type="button" class="btn btn-sm btn-outline line-remove" title="Remove line"
+                    style="color:var(--danger);border-color:#EFC4C4;">
+                <i data-lucide="trash-2"></i>
+            </button>
+        </div>
+    </div>
+</template>
+
+<script>
+(function () {
+    const picks = @Html.Raw(picksJson);
+    const container = document.getElementById('linesContainer');
+    const template = document.getElementById('lineTemplate');
+    const totalEl = document.getElementById('totalPreview');
+    const noLinesMsg = document.getElementById('noLinesMsg');
+    let index = @(Model.Lines.Count);
+
+    function fillOptions(select) {
+        select.innerHTML = '<option value="">-- Select --</option>';
+        picks.forEach(p => {
+            const o = document.createElement('option');
+            o.value = p.id;
+            o.textContent = p.name + ' (' + p.unit + ')';
+            select.appendChild(o);
+        });
+    }
+
+    function recalc() {
+        let total = 0;
+        container.querySelectorAll('.purchase-line').forEach(line => {
+            const qty = parseFloat(line.querySelector('.line-qty').value) || 0;
+            const cost = parseFloat(line.querySelector('.line-cost-input').value) || 0;
+            const lt = qty * cost;
+            line.querySelector('.line-total').value = lt.toFixed(2);
+            total += lt;
+        });
+        totalEl.textContent = total.toFixed(2);
+        noLinesMsg.classList.toggle('hidden', container.children.length > 0);
+    }
+
+    container.addEventListener('input', function (e) {
+        if (e.target.classList.contains('line-qty') || e.target.classList.contains('line-cost-input')) recalc();
+    });
+    container.addEventListener('click', function (e) {
+        const btn = e.target.closest('.line-remove');
+        if (!btn) return;
+        btn.closest('.purchase-line').remove();
+        renameAll();
+        recalc();
+    });
+
+    function renameAll() {
+        container.querySelectorAll('.purchase-line').forEach((line, i) => {
+            line.querySelector('.line-ing').name = 'Lines[' + i + '].IngredientId';
+            line.querySelector('.line-qty').name = 'Lines[' + i + '].Quantity';
+            line.querySelector('.line-cost-input').name = 'Lines[' + i + '].UnitCost';
+        });
+        index = container.children.length;
+    }
+
+    document.getElementById('addLineBtn').addEventListener('click', function () {
+        const node = template.content.firstElementChild.cloneNode(true);
+        fillOptions(node.querySelector('.line-ing'));
+        node.querySelector('.line-ing').name = 'Lines[' + index + '].IngredientId';
+        node.querySelector('.line-qty').name = 'Lines[' + index + '].Quantity';
+        node.querySelector('.line-cost-input').name = 'Lines[' + index + '].UnitCost';
+        container.appendChild(node);
+        index++;
+        recalc();
+        if (window.lucide) lucide.createIcons();
+    });
+
+    renameAll();
+    recalc();
+})();
+</script>

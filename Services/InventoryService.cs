@@ -313,6 +313,12 @@ public class InventoryService : IInventoryService
         ApplyStockMovementAsync(ingredientId, TransactionType.Purchase, quantity, quantity,
             reference, notes, unitCost);
 
+    /// <summary>Stock In inside a caller-owned transaction (purchase receiving).</summary>
+    public Task<StockOpResult> StockInInTransactionAsync(int ingredientId, decimal quantity,
+        string? reference, string? notes, IDbContextTransaction ambientTx) =>
+        ApplyStockMovementAsync(ingredientId, TransactionType.Purchase, quantity, quantity,
+            reference, notes, null, ambientTx);
+
     public Task<StockOpResult> StockOutAsync(int ingredientId, decimal quantity,
         string? reason, string? reference) =>
         ApplyStockMovementAsync(ingredientId, TransactionType.Sale, quantity, -quantity,
@@ -343,20 +349,31 @@ public class InventoryService : IInventoryService
     /// </summary>
     private async Task<StockOpResult> ApplyStockMovementAsync(
         int ingredientId, TransactionType type, decimal ledgerQuantity, decimal signedDelta,
-        string? reference, string? notes, decimal? newUnitCost)
+        string? reference, string? notes, decimal? newUnitCost,
+        IDbContextTransaction? ambientTx = null)
     {
         if (ingredientId <= 0)
             return new StockOpResult(false, "Invalid ingredient.");
         if (ledgerQuantity <= 0)
             return new StockOpResult(false, "Quantity must be greater than zero.");
 
-        // One DB transaction: lock rows -> validate -> update stock + ledger -> commit.
         var conn = _db.Database.GetDbConnection();
         if (conn.State != ConnectionState.Open)
             await conn.OpenAsync();
 
-        await using var dbTx = await _db.Database.BeginTransactionAsync();
-        var tx = dbTx.GetDbTransaction();
+        // Own transaction when standalone; reuse the caller's when ambient
+        // (e.g. purchase receiving) - caller owns commit/rollback then.
+        IDbContextTransaction? ownTx = null;
+        DbTransaction tx;
+        if (ambientTx != null)
+        {
+            tx = ambientTx.GetDbTransaction();
+        }
+        else
+        {
+            ownTx = await _db.Database.BeginTransactionAsync();
+            tx = ownTx.GetDbTransaction();
+        }
 
         try
         {
@@ -375,7 +392,7 @@ public class InventoryService : IInventoryService
 
             if (newStock < 0)
             {
-                await dbTx.RollbackAsync();
+                if (ownTx != null) await ownTx.RollbackAsync();
                 return new StockOpResult(false,
                     $"Insufficient stock. Available: {current:N2} {ingredient.Unit}; requested: {Math.Abs(signedDelta):N2} {ingredient.Unit}.");
             }
@@ -402,13 +419,17 @@ public class InventoryService : IInventoryService
                 await _db.SaveChangesAsync();
             }
 
-            await dbTx.CommitAsync();
+            if (ownTx != null) await ownTx.CommitAsync();
             return new StockOpResult(true, NewStock: newStock);
         }
         catch
         {
-            await dbTx.RollbackAsync();
+            if (ownTx != null) await ownTx.RollbackAsync();
             throw;
+        }
+        finally
+        {
+            if (ownTx != null) await ownTx.DisposeAsync();
         }
     }
 
