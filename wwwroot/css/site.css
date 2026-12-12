@@ -342,26 +342,6 @@ body {
 .empty-state .t { font-weight: 600; color: var(--ink); font-size: .95rem; }
 .empty-state .s { font-size: .85rem; margin-top: 4px; }
 
-/* ---------- Calendar ---------- */
-.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.cal-title { font-weight: 700; font-size: .95rem; color: var(--ink); }
-.cal-nav { display: flex; gap: 4px; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.cal-dow { font-size: .68rem; font-weight: 600; color: var(--muted); text-align: center; padding: 6px 0; text-transform: uppercase; }
-.cal-day {
-  aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  border-radius: 9px; font-size: .8rem; color: var(--ink); cursor: pointer;
-  border: 1px solid transparent; background: transparent; position: relative;
-  transition: background .12s ease;
-}
-.cal-day:hover { background: var(--sage); }
-.cal-day.dim { color: #B9C8C0; }
-.cal-day.today { border-color: var(--leaf); font-weight: 700; color: var(--leaf); }
-.cal-day.selected { background: var(--leaf); color: #fff; font-weight: 700; }
-.cal-day.selected:hover { background: var(--leaf); }
-.cal-day .dot { position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--leaf); }
-.cal-day.selected .dot { background: #fff; }
-
 /* ---------- Chart ---------- */
 .chart-bars { display: flex; align-items: flex-end; gap: 18px; height: 220px; padding-top: 8px; }
 .chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }

@@ -26,28 +26,20 @@ public class HomeController : Controller
     // Dashboard - every number comes from DashboardService scoped to the
     // selected range. Admin/Manager see everything; Staff gets only what
     // they are allowed to open (the service never queries hidden data).
-    public async Task<IActionResult> Index(
-        string range = "month", DateTime? from = null, DateTime? to = null)
+    public async Task<IActionResult> Index(string range = "month")
     {
         var isManager = User.IsInRole("Admin") || User.IsInRole("Manager");
 
         DashboardViewModel vm;
         try
         {
-            vm = await _dashboard.GetDashboardAsync(range, from, to, isManager);
+            vm = await _dashboard.GetDashboardAsync(range, isManager);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not load dashboard data for user {UserId}.", User.FindFirstValue(ClaimTypes.NameIdentifier));
             ViewBag.DashboardError = true;
             return View(new DashboardViewModel { DateRange = range });
-        }
-
-        // Echo the resolved custom dates back so the range picker stays filled.
-        if (vm.DateRange == "custom" && from.HasValue && to.HasValue)
-        {
-            ViewBag.CustomFrom = from.Value.ToString("yyyy-MM-dd");
-            ViewBag.CustomTo = to.Value.ToString("yyyy-MM-dd");
         }
 
         return View(vm);

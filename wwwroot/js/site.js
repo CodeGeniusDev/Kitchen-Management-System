@@ -1,5 +1,5 @@
 ﻿// Kitchen Management System - shared client-side script
-// Sidebar, dropdowns, calendar, toasts, modal, HTMX partial-navigation helpers.
+// Sidebar, dropdowns, toasts, modal, and HTMX partial-navigation helpers.
 
 (function () {
     'use strict';
@@ -45,86 +45,6 @@
         });
     });
 
-    // ---------- Calendar ----------
-    function initCalendar() {
-        const calGrid = document.getElementById('calGrid');
-        const calTitle = document.getElementById('calTitle');
-        if (!calGrid || calGrid.dataset.kmInit === '1') return;
-        calGrid.dataset.kmInit = '1';
-
-        let orderDates = new Set();
-        function refreshOrderDates() {
-            orderDates = new Set();
-            // Re-query every time: #km-dash-data is replaced on each HTMX swap.
-            const el = document.getElementById('km-dash-data');
-            if (el) {
-                try {
-                    const data = JSON.parse(el.textContent);
-                    orderDates = new Set(data.orderDates || []);
-                } catch (err) { /* ignore bad JSON */ }
-            }
-        }
-        refreshOrderDates();
-
-        const calPrev = document.getElementById('calPrev');
-        const calNext = document.getElementById('calNext');
-        const dateLabel = document.getElementById('selectedDateLabel');
-
-        let viewDate = new Date();
-        viewDate.setDate(1);
-        let selected = new Date();
-        const DOW = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-
-        const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-
-        function render() {
-            refreshOrderDates(); // km-dash-data is replaced on every HTMX swap
-            const y = viewDate.getFullYear();
-            const m = viewDate.getMonth();
-            if (calTitle) calTitle.textContent = viewDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-
-            let html = DOW.map(d => `<div class="cal-dow">${d}</div>`).join('');
-            const firstDow = new Date(y, m, 1).getDay();
-            const daysInMonth = new Date(y, m + 1, 0).getDate();
-            const todayIso = iso(new Date());
-            const selIso = iso(selected);
-
-            for (let i = 0; i < firstDow; i++) html += '<div></div>';
-
-            for (let d = 1; d <= daysInMonth; d++) {
-                const date = new Date(y, m, d);
-                const key = iso(date);
-                const cls = ['cal-day'];
-                if (key === todayIso) cls.push('today');
-                if (key === selIso) cls.push('selected');
-                html += `<button type="button" class="${cls.join(' ')}" data-date="${key}">
-                    ${d}${orderDates.has(key) ? '<span class="dot"></span>' : ''}
-                </button>`;
-            }
-            calGrid.innerHTML = html;
-        }
-
-        calGrid.addEventListener('click', (e) => {
-            const btn = e.target.closest('.cal-day');
-            if (!btn) return;
-            const key = btn.dataset.date;
-            // Days with orders link straight to the Orders list filtered to that date.
-            if (orderDates.has(key)) {
-                window.location.href = '/Orders?dateFrom=' + key + '&dateTo=' + key;
-                return;
-            }
-            selected = new Date(key + 'T00:00:00');
-            if (dateLabel) {
-                dateLabel.textContent = selected.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-            }
-            render();
-        });
-        if (calPrev) calPrev.addEventListener('click', () => { viewDate.setMonth(viewDate.getMonth() - 1); render(); });
-        if (calNext) calNext.addEventListener('click', () => { viewDate.setMonth(viewDate.getMonth() + 1); render(); });
-
-        render();
-    }
-
     // ---------- Header title + active navigation ----------
     function syncChromeFromContent() {
         // Header title + document title come from the OOB-swapped span
@@ -162,7 +82,6 @@
     // ---------- Run initializers on first load AND after every HTMX swap ----------
     function initPage() {
         renderIcons();
-        initCalendar();
         syncChromeFromContent();
         reparseValidation();
     }
