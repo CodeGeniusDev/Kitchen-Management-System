@@ -56,7 +56,7 @@ public class IngredientsController : Controller
     // ---------------------------------------------------------
     // CREATE
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -64,7 +64,7 @@ public class IngredientsController : Controller
         return View(new IngredientFormViewModel { IsActive = true });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(IngredientFormViewModel model)
@@ -90,7 +90,7 @@ public class IngredientsController : Controller
     // ---------------------------------------------------------
     // EDIT
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -113,7 +113,7 @@ public class IngredientsController : Controller
         return View(model);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(IngredientFormViewModel model)
@@ -139,7 +139,7 @@ public class IngredientsController : Controller
     // ---------------------------------------------------------
     // DELETE (confirmation page -> POST; blocked while referenced)
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -151,7 +151,7 @@ public class IngredientsController : Controller
         return View(ingredient);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

@@ -1,3 +1,4 @@
+@model KitchenManagementSystem.Models.LoginFormModel
 @{
     ViewData["Title"] = "Sign In";
     Layout = null; // standalone login page - no sidebar/topbar
@@ -16,6 +17,9 @@
     <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
     <script src="~/lib/lucide/lucide.min.js" defer></script>
 </head>
 <body class="bg-app font-sans">
@@ -45,21 +49,23 @@
 
                 <form method="post" asp-action="Login" class="space-y-4" id="loginForm">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <input type="hidden" asp-for="ReturnUrl" value="@returnUrl" />
 
                     <div>
                         <label for="emailOrUsername" class="block text-sm font-medium text-ink mb-1.5">Email or Username</label>
-                        <input type="text" id="emailOrUsername" name="emailOrUsername" required autofocus autocomplete="username"
+                        <input asp-for="EmailOrUsername" type="text" required autofocus autocomplete="username"
                                class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf"
                                placeholder="you@example.com" />
+                        <span asp-validation-for="EmailOrUsername" class="text-xs text-danger"></span>
                     </div>
 
                     <div>
                         <label for="password" class="block text-sm font-medium text-ink mb-1.5">Password</label>
                         <div class="relative">
-                            <input type="password" id="password" name="password" required autocomplete="current-password"
+                            <input asp-for="Password" type="password" required autocomplete="current-password"
                                    class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf"
                                    placeholder="Enter your password" />
+                            <span asp-validation-for="Password" class="text-xs text-danger"></span>
                             <button type="button" id="togglePassword" aria-label="Show password"
                                     class="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-muted hover:text-ink rounded-r-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-leaf">
                                 <i data-lucide="eye" class="w-4 h-4 pointer-events-none"></i>

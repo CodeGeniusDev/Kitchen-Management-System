@@ -20,7 +20,7 @@ public class InventoryController : Controller
 
     public InventoryController(IInventoryService inventory) => _inventory = inventory;
 
-    private bool CanManage => User.IsInRole("Admin") || User.IsInRole("Manager");
+    private bool CanManage => User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     // ---------------------------------------------------------
     // OVERVIEW: summary cards + searchable stock table
@@ -80,7 +80,7 @@ public class InventoryController : Controller
     // ---------------------------------------------------------
     // STOCK IN
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> StockIn(int? ingredientId)
     {
@@ -88,7 +88,7 @@ public class InventoryController : Controller
         return View(new StockInFormModel());
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> StockIn(StockInFormModel model)
@@ -117,7 +117,7 @@ public class InventoryController : Controller
     // ---------------------------------------------------------
     // STOCK OUT
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> StockOut(int? ingredientId)
     {
@@ -125,7 +125,7 @@ public class InventoryController : Controller
         return View(new StockOutFormModel());
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> StockOut(StockOutFormModel model)
@@ -153,7 +153,7 @@ public class InventoryController : Controller
     // ---------------------------------------------------------
     // ADJUSTMENT (physical count / correction)
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Adjust(int? ingredientId)
     {
@@ -161,7 +161,7 @@ public class InventoryController : Controller
         return View(new StockAdjustFormModel());
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Adjust(StockAdjustFormModel model)

@@ -5,6 +5,9 @@
     var canManage = ViewBag.CanManage as bool? ?? false;
     var isOrdered = p.Status == KitchenManagementSystem.Models.PurchaseStatus.Ordered;
     var totalItemsQty = Model.Items.Sum(i => i.Quantity);
+    var antiForgeryWriter = new System.IO.StringWriter();
+    Html.AntiForgeryToken().WriteTo(antiForgeryWriter, System.Text.Encodings.Web.HtmlEncoder.Default);
+    var antiForgeryToken = antiForgeryWriter.ToString();
 }
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
@@ -170,7 +173,7 @@ else
         "<ul class='text-sm mb-3 list-disc pl-5' style='color:var(--ink)'>" + receiveItems + "</ul>" +
         "<p class='text-xs mb-4' style='color:var(--muted)'>Stock transactions will be recorded with reference <code>PO-" + p.Id + "</code>.</p>" +
         "<form method='post' action='" + Url.Action("Receive", new { id = p.Id }) + "' class='receive-form'>" +
-        "@Html.AntiForgeryToken()" +
+        antiForgeryToken +
         "<div class='flex justify-end gap-2'>" +
         "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
         "<button type='submit' class='rounded-lg bg-success hover:opacity-90 text-white text-sm font-semibold px-4 py-2'>Receive &amp; Add Stock</button>" +
@@ -179,7 +182,7 @@ else
     var cancelBody =
         "<p class='text-sm mb-4' style='color:var(--muted)'>This purchase will be marked as <strong>Cancelled</strong>. It will not add any stock and cannot be received later.</p>" +
         "<form method='post' action='" + Url.Action("Cancel", new { id = p.Id }) + "'>" +
-        "@Html.AntiForgeryToken()" +
+        antiForgeryToken +
         "<div class='flex justify-end gap-2'>" +
         "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
         "<button type='submit' class='rounded-lg bg-danger hover:bg-red-700 text-white text-sm font-semibold px-4 py-2'>Cancel Purchase</button>" +

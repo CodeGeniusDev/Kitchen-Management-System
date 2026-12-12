@@ -1,7 +1,7 @@
 @model List<KitchenManagementSystem.Services.StockOverviewItem>
 @{
     ViewData["Title"] = "Low Stock Alerts";
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     string StatusLabel(string s) => s switch
     {

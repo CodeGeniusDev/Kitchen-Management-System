@@ -20,7 +20,7 @@ public class OrdersController : Controller
 
     public OrdersController(IOrderService orders) => _orders = orders;
 
-    private bool CanManage => User.IsInRole("Admin") || User.IsInRole("Manager");
+    private bool CanManage => User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     // ---------------------------------------------------------
     // LIST
@@ -94,7 +94,7 @@ public class OrdersController : Controller
     // ---------------------------------------------------------
     // EDIT - Admin/Manager only, service enforces Pending-only
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -124,7 +124,7 @@ public class OrdersController : Controller
         });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, OrderFormModel model)
@@ -170,7 +170,7 @@ public class OrdersController : Controller
     // ---------------------------------------------------------
     // DELETE - Admin/Manager only, never-touched-stock orders only
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -185,7 +185,7 @@ public class OrdersController : Controller
         return View(order);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

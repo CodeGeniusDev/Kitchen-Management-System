@@ -12,7 +12,7 @@
     var totalCount = (int)ViewBag.TotalCount;
     var summary = ViewBag.Summary as KitchenManagementSystem.Services.OrderSummary;
     var customers = ViewBag.Customers as List<KitchenManagementSystem.Services.CustomerOption> ?? new();
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 }
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>

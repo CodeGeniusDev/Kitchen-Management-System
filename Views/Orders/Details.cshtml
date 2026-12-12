@@ -4,6 +4,9 @@
     ViewData["Title"] = $"Order #{o.Id}";
     var canManage = ViewBag.CanManage as bool? ?? false;
     var status = o.Status;
+    var antiForgeryWriter = new System.IO.StringWriter();
+    Html.AntiForgeryToken().WriteTo(antiForgeryWriter, System.Text.Encodings.Web.HtmlEncoder.Default);
+    var antiForgeryToken = antiForgeryWriter.ToString();
 
     // Allowed transitions per state machine
     var canPrepare = status == KitchenManagementSystem.Models.OrderStatus.Pending;
@@ -263,7 +266,7 @@ else
         "<ul class='text-sm mb-3 list-disc pl-5' style='color:var(--ink)'>" + reqItems + "</ul>" +
         "<p class='text-xs mb-4' style='color:var(--muted)'>Transactions recorded with reference <code>ORD-" + o.Id + "</code>. If any ingredient is short, nothing changes.</p>" +
         "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = "Preparing" }) + "' class='transition-form'>" +
-        "@Html.AntiForgeryToken()" +
+        antiForgeryToken +
         "<input type='hidden' name='target' value='Preparing' />" +
         "<div class='flex justify-end gap-2'>" +
         "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
@@ -283,7 +286,7 @@ else
     var cancelBody =
         "<p class='text-sm mb-4' style='color:var(--muted)'>" + cancelText + "</p>" +
         "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = "Cancelled" }) + "' class='transition-form'>" +
-        "@Html.AntiForgeryToken()" +
+        antiForgeryToken +
         "<input type='hidden' name='target' value='Cancelled' />" +
         "<div class='flex justify-end gap-2'>" +
         "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +

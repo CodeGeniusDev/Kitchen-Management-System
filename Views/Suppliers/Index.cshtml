@@ -1,7 +1,7 @@
 @model List<KitchenManagementSystem.Services.SupplierListItem>
 @{
     ViewData["Title"] = "Suppliers";
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 }
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>

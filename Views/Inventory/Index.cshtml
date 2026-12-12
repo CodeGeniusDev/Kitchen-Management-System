@@ -9,7 +9,7 @@
     var totalPages = (int)ViewBag.TotalPages;
     var totalCount = (int)ViewBag.TotalCount;
     var summary = ViewBag.Summary as KitchenManagementSystem.Services.StockSummary;
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     string StatusLabel(string s) => s switch
     {

@@ -7,6 +7,7 @@ using KitchenManagementSystem.Models;
 
 namespace KitchenManagementSystem.Controllers;
 
+/// <summary>Serves the role-aware dashboard and the shared error page.</summary>
 [Authorize] // all pages require login
 public class HomeController : Controller
 {
@@ -24,7 +25,7 @@ public class HomeController : Controller
     // they are allowed to open (the service never queries hidden data).
     public async Task<IActionResult> Index(string range = "month")
     {
-        var isManager = User.IsInRole("Admin") || User.IsInRole("Manager");
+        var isManager = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
         DashboardViewModel vm;
         try

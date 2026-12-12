@@ -38,18 +38,19 @@ public class AccountController : Controller
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToLocal(returnUrl);
         ViewBag.ReturnUrl = returnUrl;
-        return View();
+        return View(new LoginFormModel { ReturnUrl = returnUrl });
     }
 
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Login(string emailOrUsername, string password, string? returnUrl = null)
+    public async Task<IActionResult> Login(LoginFormModel model)
     {
-        ViewBag.ReturnUrl = returnUrl;
+        ViewBag.ReturnUrl = model.ReturnUrl;
+        if (!ModelState.IsValid) return View(model);
 
-        var user = await _auth.ValidateCredentialsAsync(emailOrUsername, password);
+        var user = await _auth.ValidateCredentialsAsync(model.EmailOrUsername, model.Password);
         if (user == null)
         {
             // Generic message - never reveal whether email or password was wrong
@@ -77,7 +78,7 @@ public class AccountController : Controller
                 IsPersistent = true
             });
 
-        return RedirectToLocal(returnUrl);
+        return RedirectToLocal(model.ReturnUrl);
     }
 
     // ---------------------------------------------------------

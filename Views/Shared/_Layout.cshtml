@@ -4,12 +4,12 @@
 
     // Logged-in user info (claims set at login)
     var userName = User.Identity?.Name ?? "User";
-    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Staff";
+    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? AppRoles.Staff;
     var initials = string.Concat(userName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2).Select(p => char.ToUpperInvariant(p[0])));
     if (string.IsNullOrEmpty(initials)) initials = "U";
-    var isAdmin = User.IsInRole("Admin");
-    var canManageIngredients = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var canManageIngredients = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 }
 <!DOCTYPE html>
 <html lang="en">

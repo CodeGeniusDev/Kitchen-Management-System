@@ -1,5 +1,6 @@
 namespace KitchenManagementSystem.Models;
 
+/// <summary>Request identifier shown by the friendly error page.</summary>
 public class ErrorViewModel
 {
     public string? RequestId { get; set; }

@@ -3,6 +3,7 @@ using KitchenManagementSystem.Services;
 namespace KitchenManagementSystem.Models;
 
 // ---------- Shared filter/view state ----------
+/// <summary>Shared filters and paging state for report pages.</summary>
 public class ReportViewBase
 {
     public ReportFilter Filter { get; set; } = new();
@@ -17,6 +18,7 @@ public class ReportViewBase
 }
 
 // ---------- Inventory (snapshot — no date range) ----------
+/// <summary>One ingredient row in the inventory snapshot report.</summary>
 public class InventoryReportRow
 {
     public int Id { get; set; }
@@ -30,6 +32,7 @@ public class InventoryReportRow
     public decimal? StockValue { get; set; }   // null for Staff
 }
 
+/// <summary>Inventory report data, with money fields omitted for Staff.</summary>
 public class InventoryReport : ReportViewBase
 {
     public List<InventoryReportRow> Items { get; set; } = new();
@@ -41,6 +44,7 @@ public class InventoryReport : ReportViewBase
 }
 
 // ---------- Purchases ----------
+/// <summary>One purchase row with total calculated from its lines.</summary>
 public class PurchaseReportRow
 {
     public int Id { get; set; }
@@ -51,6 +55,7 @@ public class PurchaseReportRow
     public decimal Total { get; set; } // line-based
 }
 
+/// <summary>Filtered purchase rows and summary totals.</summary>
 public class PurchaseReport : ReportViewBase
 {
     public List<PurchaseReportRow> Items { get; set; } = new();
@@ -62,6 +67,7 @@ public class PurchaseReport : ReportViewBase
 }
 
 // ---------- Orders ----------
+/// <summary>One order row in the read-only orders report.</summary>
 public class OrderReportRow
 {
     public int Id { get; set; }
@@ -72,6 +78,7 @@ public class OrderReportRow
     public string Status { get; set; } = "";
 }
 
+/// <summary>Filtered orders and completed-only revenue summaries.</summary>
 public class OrderReport : ReportViewBase
 {
     public List<OrderReportRow> Items { get; set; } = new();

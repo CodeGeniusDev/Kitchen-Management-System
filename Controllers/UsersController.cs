@@ -11,7 +11,7 @@ namespace KitchenManagementSystem.Controllers;
 /// Admin-only user management: list, create, edit, activate/deactivate.
 /// No hard delete - deactivated users simply cannot log in.
 /// </summary>
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = AppRoles.Admin)]
 public class UsersController : Controller
 {
     private const int PageSize = 10;
@@ -39,9 +39,9 @@ public class UsersController : Controller
         ViewBag.Roles = new List<SelectListItem>
         {
             new() { Value = "", Text = "All Roles" },
-            new() { Value = "Admin", Text = "Admin" },
-            new() { Value = "Manager", Text = "Manager" },
-            new() { Value = "Staff", Text = "Staff" }
+            new() { Value = AppRoles.Admin, Text = AppRoles.Admin },
+            new() { Value = AppRoles.Manager, Text = AppRoles.Manager },
+            new() { Value = AppRoles.Staff, Text = AppRoles.Staff }
         };
         return View(items);
     }

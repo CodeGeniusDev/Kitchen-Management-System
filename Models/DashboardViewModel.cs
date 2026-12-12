@@ -1,5 +1,6 @@
 namespace KitchenManagementSystem.Models;
 
+/// <summary>Values displayed by the dashboard for the selected date range.</summary>
 public class DashboardViewModel
 {
     public string DateRange { get; set; } = "month";
@@ -23,6 +24,7 @@ public class DashboardViewModel
     public bool IsManager { get; set; }
 }
 
+/// <summary>One recent order, with amount omitted for Staff.</summary>
 public class RecentOrderRow
 {
     public int Id { get; set; }
@@ -33,6 +35,7 @@ public class RecentOrderRow
     public string Status { get; set; } = "Pending";
 }
 
+/// <summary>One ingredient in the dashboard's low-stock preview.</summary>
 public class LowStockRow
 {
     public string Name { get; set; } = string.Empty;

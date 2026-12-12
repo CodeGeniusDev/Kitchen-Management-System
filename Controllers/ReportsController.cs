@@ -13,7 +13,7 @@ public class ReportsController : Controller
 
     public ReportsController(IReportService reports) => _reports = reports;
 
-    private bool IsManager => User.IsInRole("Admin") || User.IsInRole("Manager");
+    private bool IsManager => User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     public IActionResult Index()
     {
@@ -39,7 +39,7 @@ public class ReportsController : Controller
         return View(report);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     public async Task<IActionResult> Purchases(
         string preset = "month", DateTime? from = null, DateTime? to = null,
         string? search = null, string? status = null, int? supplierId = null,
@@ -52,7 +52,7 @@ public class ReportsController : Controller
         return View(report);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     public async Task<IActionResult> Orders(
         string preset = "month", DateTime? from = null, DateTime? to = null,
         string? search = null, string? status = null, int? customerId = null,
