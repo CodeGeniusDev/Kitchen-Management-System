@@ -65,6 +65,14 @@ WHERE Reference IN (
 )
 ORDER BY Id;
 
+SELECT 'Unreferenced test ledger rows to delete' AS preview,
+       Id, IngredientId, TransactionType, Quantity, Reference, Notes
+FROM StockTransactions
+WHERE Id IN (7, 9, 10)
+  AND Reference IS NULL
+  AND Notes IN ('Used in kitchen', 'concurrent A', 'atomicity test')
+ORDER BY Id;
+
 SELECT 'Purchase 1 header mismatch' AS preview,
        p.Id,
        p.TotalAmount AS stored_total,
@@ -83,14 +91,20 @@ SELECT 'Opening balance adjustments needed' AS preview,
        inv.QuantityInStock AS stored_stock,
        COALESCE(SUM(
            CASE
-               WHEN t.TransactionType IN ('Purchase', 'Adjustment') THEN t.Quantity
+               WHEN t.TransactionType = 'Purchase' THEN t.Quantity
+               WHEN t.TransactionType = 'Adjustment'
+                    AND t.Reference = 'ADJ:-' THEN -t.Quantity
+               WHEN t.TransactionType = 'Adjustment' THEN t.Quantity
                WHEN t.TransactionType IN ('Sale', 'Wastage') THEN -t.Quantity
                ELSE 0
            END
        ), 0) AS ledger_after_test_cleanup,
        inv.QuantityInStock - COALESCE(SUM(
            CASE
-               WHEN t.TransactionType IN ('Purchase', 'Adjustment') THEN t.Quantity
+               WHEN t.TransactionType = 'Purchase' THEN t.Quantity
+               WHEN t.TransactionType = 'Adjustment'
+                    AND t.Reference = 'ADJ:-' THEN -t.Quantity
+               WHEN t.TransactionType = 'Adjustment' THEN t.Quantity
                WHEN t.TransactionType IN ('Sale', 'Wastage') THEN -t.Quantity
                ELSE 0
            END
@@ -112,7 +126,10 @@ LEFT JOIN StockTransactions t
 GROUP BY i.Id, i.Name, inv.QuantityInStock
 HAVING inv.QuantityInStock <> COALESCE(SUM(
            CASE
-               WHEN t.TransactionType IN ('Purchase', 'Adjustment') THEN t.Quantity
+               WHEN t.TransactionType = 'Purchase' THEN t.Quantity
+               WHEN t.TransactionType = 'Adjustment'
+                    AND t.Reference = 'ADJ:-' THEN -t.Quantity
+               WHEN t.TransactionType = 'Adjustment' THEN t.Quantity
                WHEN t.TransactionType IN ('Sale', 'Wastage') THEN -t.Quantity
                ELSE 0
            END
@@ -212,6 +229,15 @@ WHERE t.Reference IN (
     'ORD-5', 'ORD-5:REV'
 );
 
+-- Remove the three clearly test-only movements that have no reference.
+DELETE t
+FROM StockTransactions t
+JOIN (SELECT @cleanup_allowed AS allowed) guard
+  ON guard.allowed > 0
+WHERE t.Id IN (7, 9, 10)
+  AND t.Reference IS NULL
+  AND t.Notes IN ('Used in kitchen', 'concurrent A', 'atomicity test');
+
 -- Fix Purchase 1's header to the exact sum of its lines.
 UPDATE Purchases p
 JOIN (
@@ -240,7 +266,10 @@ SELECT
     'Adjustment',
     ABS(inv.QuantityInStock - COALESCE(SUM(
         CASE
-            WHEN t.TransactionType IN ('Purchase', 'Adjustment') THEN t.Quantity
+            WHEN t.TransactionType = 'Purchase' THEN t.Quantity
+            WHEN t.TransactionType = 'Adjustment'
+                 AND t.Reference = 'ADJ:-' THEN -t.Quantity
+            WHEN t.TransactionType = 'Adjustment' THEN t.Quantity
             WHEN t.TransactionType IN ('Sale', 'Wastage') THEN -t.Quantity
             ELSE 0
         END
@@ -248,7 +277,10 @@ SELECT
     CASE
         WHEN inv.QuantityInStock - COALESCE(SUM(
             CASE
-                WHEN t.TransactionType IN ('Purchase', 'Adjustment') THEN t.Quantity
+                WHEN t.TransactionType = 'Purchase' THEN t.Quantity
+                WHEN t.TransactionType = 'Adjustment'
+                     AND t.Reference = 'ADJ:-' THEN -t.Quantity
+                WHEN t.TransactionType = 'Adjustment' THEN t.Quantity
                 WHEN t.TransactionType IN ('Sale', 'Wastage') THEN -t.Quantity
                 ELSE 0
             END
@@ -265,7 +297,10 @@ JOIN (SELECT @cleanup_allowed AS allowed) guard
 GROUP BY i.Id, inv.QuantityInStock
 HAVING inv.QuantityInStock <> COALESCE(SUM(
     CASE
-        WHEN t.TransactionType IN ('Purchase', 'Adjustment') THEN t.Quantity
+        WHEN t.TransactionType = 'Purchase' THEN t.Quantity
+        WHEN t.TransactionType = 'Adjustment'
+             AND t.Reference = 'ADJ:-' THEN -t.Quantity
+        WHEN t.TransactionType = 'Adjustment' THEN t.Quantity
         WHEN t.TransactionType IN ('Sale', 'Wastage') THEN -t.Quantity
         ELSE 0
     END
@@ -323,7 +358,10 @@ FROM (
     SELECT i.Id,
            inv.QuantityInStock - COALESCE(SUM(
                CASE
-                   WHEN t.TransactionType IN ('Purchase', 'Adjustment') THEN t.Quantity
+                   WHEN t.TransactionType = 'Purchase' THEN t.Quantity
+                   WHEN t.TransactionType = 'Adjustment'
+                        AND t.Reference = 'ADJ:-' THEN -t.Quantity
+                   WHEN t.TransactionType = 'Adjustment' THEN t.Quantity
                    WHEN t.TransactionType IN ('Sale', 'Wastage') THEN -t.Quantity
                    ELSE 0
                END

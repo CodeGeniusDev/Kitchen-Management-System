@@ -22,11 +22,11 @@
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
 
-<div class="flex items-center justify-between mb-5">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
     <h1 class="text-xl font-bold" style="color:var(--ink)">Inventory</h1>
     @if (canManage)
     {
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <a asp-action="StockIn" class="btn btn-success">
                 <i data-lucide="package-plus"></i> Stock In
             </a>
