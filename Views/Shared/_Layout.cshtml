@@ -119,25 +119,37 @@
                 <button class="icon-btn sidebar-toggle" id="sidebarToggle" aria-label="Toggle navigation">
                     <i data-lucide="menu"></i>
                 </button>
-                <div class="topbar-title"><span id="htmxPageTitle">@pageTitle</span></div>
+                <div class="topbar-title" title="@pageTitle">
+                    <span id="htmxPageTitle">@pageTitle</span>
+                </div>
 
                 <div class="dropdown" id="userDropdown">
-                    <button class="avatar" id="userMenuBtn" data-dropdown-toggle aria-label="User menu" style="border:none;cursor:pointer;">@initials</button>
-                    <div class="dropdown-menu">
+                    <button class="user-menu-button" id="userMenuBtn" data-dropdown-toggle
+                            aria-label="Open user menu" aria-haspopup="menu"
+                            aria-controls="userMenu" aria-expanded="false">
+                        <span class="avatar" aria-hidden="true">@initials</span>
+                        <span class="user-menu-copy">
+                            <span class="user-menu-name">@userName</span>
+                            <span class="user-menu-role">@userRole</span>
+                        </span>
+                    </button>
+                    <div class="dropdown-menu" id="userMenu" role="menu">
                         <div class="px-3 py-2 border-b border-line">
                             <div class="text-sm font-semibold text-ink">@userName</div>
                             <div class="text-xs text-muted">@userRole</div>
                         </div>
-                        <a asp-controller="Account" asp-action="Profile">
+                        <a asp-controller="Account" asp-action="Profile" role="menuitem">
                             <i data-lucide="user"></i> Profile
                         </a>
-                        <a asp-controller="Settings" asp-action="Profile">
+                        <a asp-controller="Settings" asp-action="Profile" role="menuitem">
                             <i data-lucide="settings"></i> Settings
                         </a>
                         <hr />
                         <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-app rounded-md" style="border:none;background:none;cursor:pointer;color:inherit;">
+                            <button type="submit" role="menuitem"
+                                    class="w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-app rounded-md"
+                                    style="border:none;background:none;cursor:pointer;color:inherit;">
                                 <i data-lucide="log-out"></i> Log out
                             </button>
                         </form>

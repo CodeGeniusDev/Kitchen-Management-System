@@ -29,6 +29,17 @@
     if (overlay) overlay.addEventListener('click', () => setSidebar(false));
 
     // ---------- Dropdowns (generic: .dropdown with [data-dropdown-toggle]) ----------
+    function setDropdown(wrap, open, focusMenu = false) {
+        if (!wrap) return;
+        wrap.classList.toggle('open', open);
+        const btn = wrap.querySelector('[data-dropdown-toggle]');
+        if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open && focusMenu) {
+            const first = wrap.querySelector('[role="menuitem"]');
+            if (first) first.focus();
+        }
+    }
+
     document.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-dropdown-toggle]');
         if (btn) {
@@ -36,13 +47,32 @@
             if (!wrap) return;
             e.stopPropagation();
             const wasOpen = wrap.classList.contains('open');
-            document.querySelectorAll('.dropdown.open').forEach(d => d.classList.remove('open'));
-            if (!wasOpen) wrap.classList.add('open');
+            document.querySelectorAll('.dropdown.open').forEach(d => setDropdown(d, false));
+            setDropdown(wrap, !wasOpen);
             return;
         }
         document.querySelectorAll('.dropdown.open').forEach(d => {
-            if (!d.contains(e.target)) d.classList.remove('open');
+            if (!d.contains(e.target)) setDropdown(d, false);
         });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        const openDropdown = document.querySelector('.dropdown.open');
+        if (e.key === 'Escape' && openDropdown) {
+            const btn = openDropdown.querySelector('[data-dropdown-toggle]');
+            setDropdown(openDropdown, false);
+            if (btn) btn.focus();
+            e.preventDefault();
+        }
+        if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') &&
+            e.target.matches('[data-dropdown-toggle]')) {
+            const wrap = e.target.closest('.dropdown');
+            if (wrap && !wrap.classList.contains('open')) {
+                e.preventDefault();
+                document.querySelectorAll('.dropdown.open').forEach(d => setDropdown(d, false));
+                setDropdown(wrap, true, true);
+            }
+        }
     });
 
     // ---------- Header title + active navigation ----------
