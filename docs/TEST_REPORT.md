@@ -206,3 +206,152 @@ The app was then run against `kitchen_management_cleanup`:
 - No real database write or DDL statement was executed.
 - No password was printed or stored in a document.
 - No test database was dropped.
+
+## Extra phase — header responsive fix and data-entry verification
+
+Branch: `cleanup/phase-6-ui-entry`
+
+### Header and shell
+
+The header was tested in Playwright Chromium against
+`kitchen_management_test` at 320, 375, 414, 768, 1024, 1280, and 1536 px.
+
+| Check | Expected | Actual | Result |
+|---|---|---|---|
+| Header at 1030 px | Title left; avatar right edge | Avatar right edge; title and avatar did not overlap | Pass |
+| Dropdown anchor | Right edge of avatar; within viewport | Menu right edge matched avatar; 180 px wide | Pass |
+| Dropdown click outside | Closes | `aria-expanded` changed true -> false | Pass |
+| Dropdown Escape | Closes and restores button focus | `aria-expanded=false`; focus returned to button | Pass |
+| Dropdown keyboard | Opens and focuses first menu item | ArrowDown opened; first item had focus | Pass |
+| Sidebar at <=1023 px | Toggle opens/closes | Open/close verified at 320-768 px | Pass |
+| Page title | Truncates and does not overlap avatar | No overlap at all tested widths | Pass |
+| Shell sweep | All sidebar pages for all roles, 7 widths | 252 page/width checks, 0 failures | Pass |
+| Modal at 320 px | Fits viewport | 280 px card, left 20/right 300 | Pass |
+| Toast at 320 px | Fits viewport | 280 px toast, left 32/right 312 | Pass |
+| Print view | Header/sidebar hidden | `display:none` for sidebar and topbar | Pass |
+
+The first sweep found:
+
+- Dashboard chart overflow at 320 px.
+- Inventory action row overflow at 320 px.
+- The 1030 px header avatar was too close to the title and the dropdown was
+  anchored to the wrong place.
+
+Fixes:
+
+- `b7fac45` — responsive header, right-anchored accessible dropdown,
+  title truncation, shell overflow containment, and mobile Inventory action
+  wrapping.
+
+The header fix was re-tested after the commit. The corrected shell sweep
+reported 0 failures and 0 browser console errors.
+
+### Data-entry verification
+
+The HTTP field matrix ran against `kitchen_management_test`. Database values
+were checked with SELECTs. The browser checks used Playwright Chromium.
+
+| Form | Field/case | Expected | Actual | Result |
+|---|---|---|---|---|
+| Login | Valid credentials | Redirect `/` | 302 `/` | Pass |
+| Login | Invalid credentials | Generic message | `Invalid email or password.` | Pass |
+| Users create/edit | FullName, Username, Email, Role, IsActive, Password | Exact round trip and validation | UTF-8 text saved; invalid/too-long rejected; edit unchanged | Pass |
+| Profile | FullName, Email, CurrentPassword | Valid save and validation | 302 save; unchanged edit round trip | Pass |
+| Password | Current/New/Confirm | Valid change; new password signs in | 302; new login succeeded | Pass |
+| Categories | Name, Description | Typical, spaces, over-limit, text round trip | Exact text saved; required/too-long rejected | Pass |
+| Ingredients | Name, CategoryId, Unit, CostPerUnit, ReorderLevel, IsActive | Valid/invalid, decimal precision, edit unchanged | 0.001 stored as 0.00; proposed SQL required | Fail |
+| Suppliers | Name, ContactPerson, Phone, Email, Address, IsActive | Valid/invalid, UTF-8, edit unchanged | Exact round trip; invalid phone/email rejected | Pass |
+| Customers | Name, Phone, Email, Address | Valid/invalid, UTF-8, edit unchanged | Exact round trip; invalid phone/email rejected | Pass |
+| Recipes | Header and dynamic ingredient lines | Valid/invalid, duplicate/zero, cost, edit unchanged | Valid saved; duplicate/zero rejected; cost matched server | Pass |
+| Purchases | Header and dynamic ingredient lines | Valid/invalid, date, server total, edit unchanged | Exact date/total; invalid rejected; edit unchanged | Pass |
+| Orders | Header and dynamic recipe lines | Valid/invalid, date, server total, edit unchanged | Exact date/total; invalid rejected; edit unchanged | Pass |
+| Inventory Stock In | IngredientId, Quantity, UnitCost, Reference, Notes | Valid/invalid, exact decimal | Valid 302; negative/too-long rejected | Pass |
+| Inventory Stock Out | IngredientId, Quantity, Reason, Reference | Valid/invalid | Valid 302; overstock/zero/negative rejected | Pass |
+| Inventory Adjust | IngredientId, CountedQuantity, Reason | Valid/invalid | Valid 302; negative rejected | Pass |
+| List/report filters | Search, date, special characters, SQL-like, long input | No 500, sensible result | 6 tested paths returned 200 | Pass |
+
+The field matrix produced 29 cases: 28 pass and 1 fail. The failure is the
+`Ingredients.CostPerUnit` 0.001 precision case: the form accepts 0.001, but
+the database column is DECIMAL(18,2), so MySQL stores 0.00.
+
+Text round-trip cases used apostrophes, quotes, ampersands, `<b>`,
+`<script>`, percent signs, backslashes, emoji, and Urdu/Arabic text.
+Database values were exact, rendered HTML was escaped, and no `&amp;amp;`
+double encoding was observed.
+
+Edit round trips were run for Category, Ingredient, Supplier, Customer,
+Recipe, Purchase, and Order. Save-without-change preserved all values.
+
+Dynamic editor checks:
+
+- Recipe: add 3, remove middle, re-add, invalid submit; values and indexes
+  were preserved. Live preview 2260.00 matched the server cost in a separate
+  valid save (1620.00).
+- Purchase: add 3, remove middle, re-add, invalid submit; ingredient,
+  quantity, and unit cost values were preserved after the dropdown fix.
+- Order: add 3, remove middle, re-add, invalid submit; recipe and quantity
+  values were preserved.
+
+Browser behavior:
+
+- Enter-key submit created one category record.
+- Double-click submit created one user record.
+- Cancel navigated to the list.
+- Stale antiforgery token showed a friendly `Request failed (400).` page.
+- 55 form controls across 13 form pages were visible at 375 px and had
+  tied labels or wrapping labels.
+- Numeric controls used `type=number` and `step=0.01`.
+
+### Bugs found and fixed
+
+| Bug | Commit | Verification |
+|---|---|---|
+| Recipe Create/Edit 500 due nullable left-join projection | `b83a50e` | `/Recipes/Create` returned 200 and recipe create succeeded |
+| Purchase failed-validation dropdown options became value 0 / empty | `fead01d` | Failed validation preserved selected ingredient IDs |
+| Header avatar/title placement and dropdown anchor | `b7fac45` | 7-width header test and dropdown keyboard/outside/Escape checks |
+| 320 px inventory and dashboard shell overflow | `b7fac45` | 252 shell checks and 7-width viewport sweep passed |
+
+### Proposed SQL — not run
+
+The form currently accepts 0.001, but the database stores two decimal places.
+The following proposal raises the affected decimal columns to three places:
+
+```sql
+ALTER TABLE Ingredients
+  MODIFY CostPerUnit DECIMAL(18,3) NOT NULL DEFAULT 0,
+  MODIFY ReorderLevel DECIMAL(18,3) NOT NULL DEFAULT 0;
+
+ALTER TABLE Inventories
+  MODIFY QuantityInStock DECIMAL(18,3) NOT NULL DEFAULT 0;
+
+ALTER TABLE StockTransactions
+  MODIFY Quantity DECIMAL(18,3) NOT NULL;
+
+ALTER TABLE Recipes
+  MODIFY ServingSize DECIMAL(18,3) NOT NULL DEFAULT 1,
+  MODIFY SellingPrice DECIMAL(18,3) NOT NULL DEFAULT 0;
+
+ALTER TABLE RecipeIngredients
+  MODIFY Quantity DECIMAL(18,3) NOT NULL;
+
+ALTER TABLE Purchases
+  MODIFY TotalAmount DECIMAL(18,3) NOT NULL DEFAULT 0;
+
+ALTER TABLE PurchaseItems
+  MODIFY Quantity DECIMAL(18,3) NOT NULL,
+  MODIFY UnitCost DECIMAL(18,3) NOT NULL DEFAULT 0;
+
+ALTER TABLE Orders
+  MODIFY TotalAmount DECIMAL(18,3) NOT NULL DEFAULT 0;
+
+ALTER TABLE OrderItems
+  MODIFY UnitPrice DECIMAL(18,3) NOT NULL DEFAULT 0;
+```
+
+This SQL was not run. The test database was not altered by it.
+
+### Extra-phase limitations
+
+- The real database was not written to.
+- `kitchen_management_test` and `kitchen_management_cleanup` remain intact.
+- The cleanup script was not run on the real database.
