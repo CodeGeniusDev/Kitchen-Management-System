@@ -15,6 +15,7 @@ that blocked database tests passed.
 | CSS build | `npm run css:build` succeeded |
 | Real database used for read-only inspection | `kitchen_management` |
 | Test databases | Not created |
+| Clean clone | `npm install`, `npm run css:build`, and `dotnet build` succeeded |
 
 ## Read-only database inspection
 
