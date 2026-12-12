@@ -157,26 +157,19 @@ public class RecipeService : IRecipeService
 
     public async Task<List<IngredientPick>> GetIngredientPicksAsync()
     {
-        var stockSums = _db.Inventories
-            .GroupBy(v => v.IngredientId)
-            .Select(g => new { IngredientId = g.Key, Qty = g.Sum(x => x.QuantityInStock) });
-
-        var query =
-            from i in _db.Ingredients
-            join s in stockSums on i.Id equals s.IngredientId into sj
-            from s in sj.DefaultIfEmpty()
-            where i.IsActive
-            orderby i.Name
-            select new IngredientPick
+        return await _db.Ingredients
+            .Where(i => i.IsActive)
+            .OrderBy(i => i.Name)
+            .Select(i => new IngredientPick
             {
                 Id = i.Id,
                 Name = i.Name,
                 Unit = i.Unit,
                 CostPerUnit = i.CostPerUnit,
-                Stock = s != null ? s.Qty : 0m,
+                Stock = i.Inventories.Sum(v => (decimal?)v.QuantityInStock) ?? 0m,
                 IsActive = i.IsActive
-            };
-        return await query.ToListAsync();
+            })
+            .ToListAsync();
     }
 
     public Task<int> CountOrderUsageAsync(int recipeId) =>
