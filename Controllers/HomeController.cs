@@ -1,10 +1,8 @@
 using System.Diagnostics;
 using System.Security.Claims;
-using KitchenManagementSystem.Data;
 using KitchenManagementSystem.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using KitchenManagementSystem.Models;
 
 namespace KitchenManagementSystem.Controllers;
@@ -12,13 +10,11 @@ namespace KitchenManagementSystem.Controllers;
 [Authorize] // all pages require login
 public class HomeController : Controller
 {
-    private readonly KitchenDbContext _db;
     private readonly IDashboardService _dashboard;
     private readonly ILogger<HomeController> _logger;
 
-    public HomeController(KitchenDbContext db, IDashboardService dashboard, ILogger<HomeController> logger)
+    public HomeController(IDashboardService dashboard, ILogger<HomeController> logger)
     {
-        _db = db;
         _dashboard = dashboard;
         _logger = logger;
     }
@@ -49,44 +45,6 @@ public class HomeController : Controller
     public IActionResult Dashboard()
     {
         return RedirectToAction(nameof(Index));
-    }
-
-    /// <summary>
-    /// Temporary database connectivity check (development only).
-    /// Restricted to Admin role.
-    /// </summary>
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> DbCheck()
-    {
-        try
-        {
-            if (!await _db.Database.CanConnectAsync())
-            {
-                return Content("Database: UNREACHABLE");
-            }
-
-            var users = await _db.Users.CountAsync();
-            var ingredients = await _db.Ingredients.CountAsync();
-            var categories = await _db.Categories.CountAsync();
-            var recipes = await _db.Recipes.CountAsync();
-
-            // Proves FK relationships load correctly (Ingredient -> Category)
-            var sample = await _db.Ingredients
-                .Include(i => i.Category)
-                .OrderBy(i => i.Id)
-                .Select(i => i.Name + " (" + i.Category!.Name + ")")
-                .FirstOrDefaultAsync();
-
-            return Content(
-                "Database: OK\n" +
-                $"Users: {users}, Categories: {categories}, Ingredients: {ingredients}, Recipes: {recipes}\n" +
-                $"Sample mapping: {sample}");
-        }
-        catch (Exception)
-        {
-            // Never leak exception details (may contain connection info) to the client.
-            return Content("Database: ERROR (check server logs)");
-        }
     }
 
     [AllowAnonymous]

@@ -17,7 +17,6 @@
   --line: #DCE5DF;
   --warn: #D99A2B;
   --danger: #C94C4C;
-  --info: #3978A8;
   --sidebar-w: 264px;
   --header-h: 68px;
 }
@@ -149,12 +148,6 @@ body {
   transition: border-color .15s ease, color .15s ease;
 }
 .icon-btn:hover { border-color: var(--leaf); color: var(--leaf); }
-.icon-btn .dot {
-  position: absolute; top: 8px; right: 9px;
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--danger); border: 2px solid #fff;
-}
-
 .avatar {
   width: 36px; height: 36px; border-radius: 50%;
   background: var(--sage); color: var(--leaf);
@@ -259,8 +252,6 @@ body {
 .btn .lucide { width: 15px; height: 15px; }
 .btn-primary { background: var(--leaf); color: #fff; }
 .btn-primary:hover { background: #27684C; color: #fff; }
-.btn-forest  { background: var(--forest); color: #fff; }
-.btn-forest:hover { background: #22402F; color: #fff; }
 .btn-outline { background: #fff; border-color: var(--line); color: var(--ink); }
 .btn-outline:hover { border-color: var(--leaf); color: var(--leaf); }
 .btn-danger  { background: var(--danger); color: #fff; }

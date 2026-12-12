@@ -2,7 +2,7 @@ namespace KitchenManagementSystem.Models;
 
 /// <summary>
 /// Shared filter state for every report. Bound from GET query string so a
-/// report URL is bookmarkable and filters survive pagination/print/export.
+/// report URL is bookmarkable and filters survive pagination and print.
 /// </summary>
 public class ReportFilter
 {
@@ -23,8 +23,7 @@ public class ReportFilter
     public int PageSize { get; set; } = 25;
 
     /// <summary>
-    /// Query string preserving every active filter - used by pagination,
-    /// print and export links so filters survive navigation.
+    /// Query string preserving active filters across pagination and print links.
     /// </summary>
     public string ToQueryString(int? page = null, int? pageSize = null,
         string? sort = null, bool print = false, string? preset = null)
