@@ -114,10 +114,6 @@
                    asp-controller="Settings" asp-action="Profile">
                     <i data-lucide="settings"></i> Settings
                 </a>
-                <a class="nav-link @(currentController == "Help" ? "active" : "")"
-                   asp-controller="Help" asp-action="Index">
-                    <i data-lucide="circle-help"></i> Help Center
-                </a>
                 <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="nav-link w-full text-left border-0 bg-transparent"
