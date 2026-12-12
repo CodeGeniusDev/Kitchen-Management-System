@@ -267,14 +267,6 @@
         kmToast('error', 'Network error', 'Could not reach the server. Check your connection.');
     });
 
-    // ---------- Global search (informational - modules not built yet) ----------
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && e.target && e.target.id === 'globalSearch') {
-            e.preventDefault();
-            kmToast('info', 'Search', 'Global search will be available once more modules are built.');
-        }
-    });
-
     // ---------- Dynamic toast helper ----------
     window.kmToast = function (type, title, msg) {
         let wrap = document.querySelector('.toast-wrap');
@@ -315,91 +307,6 @@
             if (form) form.submit();
         }
     });
-
-    // ---------- Global search (debounced, keyboard navigable) ----------
-    (function initGlobalSearch() {
-        const input = document.getElementById('globalSearch');
-        const panel = document.getElementById('globalSearchResults');
-        const wrap = document.getElementById('globalSearchWrap');
-        if (!input || !panel) return;
-
-        let debounceTimer = null;
-        let activeIndex = -1;
-        let lastQuery = '';
-
-        function close() {
-            panel.hidden = true;
-            input.setAttribute('aria-expanded', 'false');
-            activeIndex = -1;
-        }
-        function open() {
-            panel.hidden = false;
-            input.setAttribute('aria-expanded', 'true');
-        }
-        function items() { return Array.from(panel.querySelectorAll('.search-item')); }
-
-        function setActive(idx) {
-            const list = items();
-            list.forEach(el => el.classList.remove('active'));
-            activeIndex = idx;
-            if (idx >= 0 && list[idx]) {
-                list[idx].classList.add('active');
-                list[idx].scrollIntoView({ block: 'nearest' });
-                input.setAttribute('aria-activedescendant', list[idx].dataset.searchIndex);
-            }
-        }
-
-        async function run(q) {
-            if (q === lastQuery) return;
-            lastQuery = q;
-            try {
-                const res = await fetch('/Search/Results?q=' + encodeURIComponent(q));
-                if (!res.ok) return;
-                panel.innerHTML = await res.text();
-                renderIcons();
-                open();
-            } catch (err) { /* offline - keep previous panel */ }
-        }
-
-        input.addEventListener('input', () => {
-            clearTimeout(debounceTimer);
-            const q = input.value.trim();
-            if (q.length < 2) {
-                panel.innerHTML = '';
-                lastQuery = '';
-                close();
-                return;
-            }
-            debounceTimer = setTimeout(() => run(q), 300);
-        });
-
-        input.addEventListener('keydown', (e) => {
-            const list = items();
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                if (list.length) setActive(Math.min(activeIndex + 1, list.length - 1));
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                if (list.length) setActive(Math.max(activeIndex - 1, 0));
-            } else if (e.key === 'Enter') {
-                const target = activeIndex >= 0 ? items()[activeIndex] : list[0];
-                if (target) {
-                    e.preventDefault();
-                    window.location.href = target.getAttribute('href');
-                }
-            } else if (e.key === 'Escape') {
-                close();
-                input.blur();
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (wrap && !wrap.contains(e.target)) close();
-        });
-        panel.addEventListener('click', (e) => {
-            if (e.target.closest('.search-item')) close();
-        });
-    })();
 
     // ---------- Notification bell refresh (>=60s, paused when tab hidden) ----------
     let lastBellRefresh = 0;

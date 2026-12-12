@@ -133,13 +133,6 @@
                 </button>
                 <div class="topbar-title"><span id="htmxPageTitle">@pageTitle</span></div>
 
-                <div class="topbar-search" id="globalSearchWrap">
-                    <i data-lucide="search"></i>
-                    <input type="search" id="globalSearch" placeholder="Search ingredients, orders…" aria-label="Search"
-                           aria-expanded="false" aria-controls="globalSearchResults" autocomplete="off" />
-                    <div class="search-results" id="globalSearchResults" role="listbox" aria-label="Search results" hidden></div>
-                </div>
-
                 <!-- Notifications dropdown (real counts, role-aware) -->
                 @await Component.InvokeAsync("NotificationBell")
 
