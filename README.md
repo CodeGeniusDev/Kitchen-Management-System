@@ -56,6 +56,54 @@ Run them once against an empty database. Script 03 inserts demonstration records
 
 For a usable first administrator without seed users, run scripts 01, 02, 04, and 05, then start the app in Development and visit `/Account/Setup` before any active Admin exists. Setup is Development-only, forces the Admin role, and is disabled once an active Admin is present. If using script 03, prepare real password hashes in a local, untracked copy of its user seed rows; do not use plaintext passwords or commit the copy.
 
+### Demo account instructions
+
+Do not set passwords in SQL or commit them. To create clean demo accounts:
+
+- On a database with no active real Admin, start the app in Development and
+  use `/Account/Setup` to create the first Admin. The setup flow is disabled
+  after any active, non-placeholder Admin exists.
+- After signing in as Admin, use the Users page to create the Manager and
+  Staff accounts. Use the Users page to edit or reset a password only when
+  the app's password-change workflow is available.
+- Before running cleanup, confirm that at least one active Admin has a
+  known password. The current database's active Admin `abdullah` is kept
+  by `08_CleanupData.sql`; do not deactivate or remove it unless a
+  replacement has already been created and verified.
+
+### Optional real-data cleanup
+
+`Database/08_CleanupData.sql` is not part of fresh setup. It is an optional,
+one-time cleanup for an existing demo database. Review its preview queries
+before running it, and do not run it against a database that has not been
+backed up.
+
+Take a fresh backup first:
+
+```sh
+mysqldump -u ADMIN_USER -p --single-transaction --no-tablespaces \
+  --set-gtid-purged=OFF kitchen_management \
+  > backup_before_cleanup_YYYYMMDD.sql
+```
+
+Run the cleanup as the MySQL administrator:
+
+```sh
+mysql -u ADMIN_USER -p kitchen_management < Database/08_CleanupData.sql
+```
+
+In MySQL Workbench, open `Database/08_CleanupData.sql`, confirm the `USE`
+statement and preview results, then execute the whole script as an
+administrator. The script's final verification block should show zero for
+the test-data, purchase-header, stock-mismatch, negative-stock, and
+missing-reference checks, with at least one active real Admin.
+
+To restore the backup:
+
+```sh
+mysql -u ADMIN_USER -p kitchen_management < backup_before_cleanup_YYYYMMDD.sql
+```
+
 ## Configure the connection
 
 The committed `appsettings.json` contains a placeholder connection string. Keep real credentials outside tracked files.

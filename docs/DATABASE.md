@@ -151,15 +151,41 @@ The following metadata differences remain:
 
 Column shape and normal query materialization align, but the EF metadata is not an exact schema description. Do not describe the entities as scaffold-generated. Since the app has no migration/startup schema path and services enforce the current workflows, this phase keeps the handwritten model to avoid changing delete/default behavior. A scaffold-based replacement should be planned separately with explicit metadata/validation classes and CRUD regression tests.
 
-## Sample data to reconcile in Phase 5
+## Optional cleanup script
 
-SELECT-only inspection found these existing records and inconsistencies. They were left untouched:
+`Database/08_CleanupData.sql` is an optional, separate cleanup for an existing
+demo database. It is not part of the fresh setup sequence. It previews exact
+rows, wraps writes in a transaction, deactivates test users, removes
+unambiguously test-only orders/purchases/supplier/ledger rows, corrects
+Purchase 1's header from its lines, and adds one clearly labelled opening
+balance adjustment per mismatching ingredient.
 
-- Two users have `PasswordHash = 'REPLACE_WITH_HASH'`; those accounts cannot authenticate. There is also a `testx` Staff user.
-- Two cancelled orders have test notes (`test order A` and `walk-in test`).
-- Two stock ledger entries are leftover input-validation test data.
-- Order 1 stores `TotalAmount = 850.00`, while its lines total `860.00`.
-- Purchase 1 stores `TotalAmount = 5,400.00`, while its lines total `18,500.00`.
-- Twelve of 13 current inventory rows differ from the net stock transaction delta after interpreting adjustment direction; opening inventory was not fully represented by ledger entries, and later test/manual movements are present.
+The script uses the app's existing `ADJ:+` / `ADJ:-` convention and keeps
+stored inventory quantities as the demo truth. It contains a final
+verification block and is safe to re-run because it recalculates mismatches
+before adding adjustments. Take a fresh backup before running it.
 
-The live database also has 6 users, 7 categories, 13 ingredients, 13 inventory rows, 63 stock transactions, 4 recipes, 5 orders, 4 purchases, 2 customers, and 3 suppliers at the time of inspection. Phase 5 should review these records before any cleanup.
+## Current live-data findings
+
+The live database was inspected with SELECT-only queries on 2026-12-12. The
+following findings are current at that inspection time:
+
+- Users `admin` and `manager` have placeholder password hashes and cannot
+  authenticate. Active test users `staff1`, `manager2`, and `testx` are
+  present. The active real Admin `abdullah` is kept by the cleanup.
+- Cancelled test orders 3, 4, and 5 have notes `test order A`,
+  `walk-in test`, and `edited order`.
+- Received test purchases 3 and 5 have notes `concurrency test purchase` and
+  `edit test updated`.
+- Supplier 4 is named `demo` and is not referenced by a purchase.
+- No test-named customer or ingredient was present.
+- Stock transaction IDs 62 and 63 use `Reference = CSV-INJ-TEST`.
+- Purchase 1 stores `TotalAmount = 5,400.00`, while its five lines total
+  `18,500.00`.
+- All 13 ingredients currently differ from the net stock transaction ledger.
+  After removing test-only order/purchase/CSV rows, all 13 still differ.
+  The cleanup adds one opening-balance adjustment per ingredient.
+
+The live database had 6 users, 7 categories, 13 ingredients, 13 inventory
+rows, 63 stock transactions, 4 recipes, 5 orders, 4 purchases, 2 customers,
+and 3 suppliers at the time of inspection.
