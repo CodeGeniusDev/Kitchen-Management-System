@@ -133,9 +133,6 @@
                 </button>
                 <div class="topbar-title"><span id="htmxPageTitle">@pageTitle</span></div>
 
-                <!-- Notifications dropdown (real counts, role-aware) -->
-                @await Component.InvokeAsync("NotificationBell")
-
                 <div class="dropdown" id="userDropdown">
                     <button class="avatar" id="userMenuBtn" data-dropdown-toggle aria-label="User menu" style="border:none;cursor:pointer;">@initials</button>
                     <div class="dropdown-menu">

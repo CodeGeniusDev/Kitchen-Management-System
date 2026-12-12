@@ -308,30 +308,6 @@
         }
     });
 
-    // ---------- Notification bell refresh (>=60s, paused when tab hidden) ----------
-    let lastBellRefresh = 0;
-    async function refreshBell() {
-        if (document.hidden) return;
-        if (Date.now() - lastBellRefresh < 60000) return;
-        lastBellRefresh = Date.now();
-        try {
-            const res = await fetch('/Notifications/Bell');
-            if (!res.ok) return;
-            const html = await res.text();
-            const current = document.getElementById('notifDropdown');
-            if (!current) return;
-            const tmp = document.createElement('div');
-            tmp.innerHTML = html;
-            const fresh = tmp.querySelector('#notifDropdown');
-            if (fresh) {
-                current.replaceWith(fresh);
-                renderIcons();
-            }
-        } catch (err) { /* bell refresh is best-effort */ }
-    }
-    document.body.addEventListener('htmx:afterSettle', refreshBell);
-    document.addEventListener('DOMContentLoaded', refreshBell);
-
     // ---------- Modal helper ----------
     document.addEventListener('click', (e) => {
         const opener = e.target.closest('[data-modal-open]');
