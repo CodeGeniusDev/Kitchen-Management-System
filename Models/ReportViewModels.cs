@@ -72,14 +72,6 @@ public class OrderReportRow
     public string Status { get; set; } = "";
 }
 
-public class RecipeSalesRow
-{
-    public int RecipeId { get; set; }
-    public string Name { get; set; } = "";
-    public int QuantitySold { get; set; }
-    public decimal Revenue { get; set; }
-}
-
 public class OrderReport : ReportViewBase
 {
     public List<OrderReportRow> Items { get; set; } = new();
@@ -88,41 +80,6 @@ public class OrderReport : ReportViewBase
     public decimal PipelineValue { get; set; }
     public int CancelledCount { get; set; }
     public decimal AvgOrderValue { get; set; }  // Completed only
-    public List<RecipeSalesRow> TopRecipes { get; set; } = new(); // non-cancelled
     public List<CustomerOption> Customers { get; set; } = new();
 }
 
-// ---------- Stock movements ----------
-public class StockMovementReportRow
-{
-    public int Id { get; set; }
-    public DateTime Date { get; set; }
-    public string Ingredient { get; set; } = "";
-    public string Category { get; set; } = "";
-    public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "";
-    public string Source { get; set; } = "";    // display label
-    public string? Reference { get; set; }
-    public string? Notes { get; set; }
-    public decimal? Value { get; set; }         // null when not computable / Staff
-}
-
-public class StockMovementReport : ReportViewBase
-{
-    public List<StockMovementReportRow> Items { get; set; } = new();
-    public int MovementCount { get; set; }
-    public decimal TotalQuantity { get; set; }
-    public int WastageCount { get; set; }
-    public decimal WastageQuantity { get; set; }
-    public List<IngredientQtyRow> ByIngredient { get; set; } = new();
-    public decimal? TotalValue { get; set; }    // stock-in only, manager only
-    public List<CategoryOption> Categories { get; set; } = new();
-    public List<IngredientOption> Ingredients { get; set; } = new();
-}
-
-public class IngredientQtyRow
-{
-    public string Name { get; set; } = "";
-    public decimal Quantity { get; set; }
-    public string Unit { get; set; } = "";
-}

@@ -16,10 +16,7 @@ public class ReportFilter
     public int? CategoryId { get; set; }
     public int? CustomerId { get; set; }
     public int? SupplierId { get; set; }
-    public int? IngredientId { get; set; }
     public string? StockStatus { get; set; }   // instock | low | out
-    public string? Source { get; set; }        // purchase | adjustment | restore (stock-in)
-    public string? Reason { get; set; }        // order | wastage | adjustment | manual (stock-out)
 
     public string Sort { get; set; } = "date_desc";
     public int Page { get; set; } = 1;
@@ -49,10 +46,7 @@ public class ReportFilter
         Add("categoryId", CategoryId);
         Add("customerId", CustomerId);
         Add("supplierId", SupplierId);
-        Add("ingredientId", IngredientId);
         Add("stockStatus", StockStatus);
-        Add("source", Source);
-        Add("reason", Reason);
         Add("sort", sort ?? Sort);
         Add("page", page ?? Page);
         Add("pageSize", pageSize ?? PageSize);
@@ -72,10 +66,7 @@ public class ReportFilter
         if (CategoryId.HasValue) yield return new("categoryId", CategoryId.Value.ToString());
         if (CustomerId.HasValue) yield return new("customerId", CustomerId.Value.ToString());
         if (SupplierId.HasValue) yield return new("supplierId", SupplierId.Value.ToString());
-        if (IngredientId.HasValue) yield return new("ingredientId", IngredientId.Value.ToString());
         if (S(StockStatus) is { } ss) yield return new("stockStatus", ss);
-        if (S(Source) is { } src) yield return new("source", src);
-        if (S(Reason) is { } rs) yield return new("reason", rs);
     }
 
     /// <summary>Human-readable list of active filters for the report footer.</summary>
@@ -89,10 +80,7 @@ public class ReportFilter
         if (CategoryId.HasValue) parts.Add($"CategoryId: {CategoryId}");
         if (CustomerId.HasValue) parts.Add($"CustomerId: {CustomerId}");
         if (SupplierId.HasValue) parts.Add($"SupplierId: {SupplierId}");
-        if (IngredientId.HasValue) parts.Add($"IngredientId: {IngredientId}");
         if (!string.IsNullOrWhiteSpace(StockStatus)) parts.Add($"Stock: {StockStatus}");
-        if (!string.IsNullOrWhiteSpace(Source)) parts.Add($"Source: {Source}");
-        if (!string.IsNullOrWhiteSpace(Reason)) parts.Add($"Reason: {Reason}");
         return string.Join(" · ", parts);
     }
 }
@@ -110,7 +98,6 @@ public static class ReportPresets
 {
     public const int MaxRangeDays = 1826; // ~5 years
     public const int PrintRowLimit = 5000;
-    public const int ExportRowLimit = 5000;
     public static readonly int[] PageSizes = { 10, 25, 50, 100 };
 
     /// <summary>

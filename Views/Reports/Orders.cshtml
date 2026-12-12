@@ -2,7 +2,6 @@
 @{
     ViewData["Title"] = "Order Report";
     ViewBag.ReportTitle = "Order Report";
-    ViewBag.ExportAction = "ExportOrders";
     var f = Model.Filter;
 }
 
@@ -74,36 +73,6 @@
     <partial name="_StatCard" model='new StatCardModel("Cancelled", Model.CancelledCount.ToString("N0"), "x-circle")' />
     <partial name="_StatCard" model='new StatCardModel("Avg order value", AppInfo.Money(Model.AvgOrderValue, "N0"), "trending-up", false, "Completed only")' />
     <partial name="_StatCard" model='new StatCardModel("Orders", Model.TotalCount.ToString("N0"), "receipt", false, "matching filters")' />
-</div>
-
-<!-- Sales by recipe (non-cancelled orders in range - same rule as dashboard) -->
-<div class="card card-pad mb-5">
-    <div class="card-title mb-3">Sales by Recipe</div>
-    <div class="text-xs text-muted2 mb-3">Non-cancelled orders in this range (Pending + Preparing + Completed).</div>
-    @if (Model.TopRecipes.Count == 0)
-    {
-        <partial name="_EmptyState" model='new EmptyStateModel("No sales yet", "Recipe sales appear once orders are placed.", "chef-hat")' />
-    }
-    else
-    {
-        <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>Recipe</th><th class="text-right">Qty sold</th><th class="text-right">Revenue</th></tr></thead>
-                <tbody>
-                    @foreach (var r in Model.TopRecipes)
-                    {
-                        <tr>
-                            <td class="font-medium">
-                                <a asp-controller="Recipes" asp-action="Details" asp-route-id="@r.RecipeId" style="color:var(--leaf)">@r.Name</a>
-                            </td>
-                            <td class="text-right">@r.QuantitySold</td>
-                            <td class="text-right font-semibold">@AppInfo.Money(r.Revenue, "N2")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
 </div>
 
 <!-- Orders table -->
