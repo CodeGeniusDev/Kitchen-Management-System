@@ -1,7 +1,6 @@
 @model KitchenManagementSystem.Models.StockMovementReport
 @{
     ViewData["Title"] = "Stock-In Report";
-    var appSettings = await AppSettings.GetAsync();
     ViewBag.ReportTitle = "Stock-In Report";
     ViewBag.ExportAction = "ExportStockIn";
     var f = Model.Filter;
@@ -80,7 +79,7 @@
     <partial name="_StatCard" model='new StatCardModel("Total quantity", Model.TotalQuantity.ToString("0.##"), "scale", false, "mixed units")' />
     @if (isManager)
     {
-        <partial name="_StatCard" model='new StatCardModel("Purchase value", appSettings.Money(Model.TotalValue ?? 0m, "N0"), "banknote", Dark: true, Sub: "PO references only")' />
+        <partial name="_StatCard" model='new StatCardModel("Purchase value", AppInfo.Money(Model.TotalValue ?? 0m, "N0"), "banknote", Dark: true, Sub: "PO references only")' />
     }
     else
     {
@@ -143,7 +142,7 @@
                             <td class="text-muted2 text-xs">@(r.Notes ?? "—")</td>
                             @if (isManager)
                             {
-                                <td class="text-right font-semibold">@(r.Value.HasValue ? appSettings.Money(r.Value.Value, "N2") : "—")</td>
+                                <td class="text-right font-semibold">@(r.Value.HasValue ? AppInfo.Money(r.Value.Value, "N2") : "—")</td>
                             }
                         </tr>
                     }

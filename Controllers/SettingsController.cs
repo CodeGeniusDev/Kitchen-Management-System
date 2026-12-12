@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace KitchenManagementSystem.Controllers;
 
 /// <summary>
-/// Settings area: Profile, Security (password), read-only Account info and
-/// Admin-only Application settings. All writes are antiforgery-protected;
+/// Settings area: Profile, Security (password), and read-only Account info.
+/// All writes are antiforgery-protected;
 /// role/username/id can never be changed through these forms.
 /// </summary>
 [Authorize]
@@ -16,12 +16,9 @@ namespace KitchenManagementSystem.Controllers;
 public class SettingsController : Controller
 {
     private readonly IUserService _users;
-    private readonly IAppSettings _appSettings;
-
-    public SettingsController(IUserService users, IAppSettings appSettings)
+    public SettingsController(IUserService users)
     {
         _users = users;
-        _appSettings = appSettings;
     }
 
     private int CurrentUserId =>
@@ -120,40 +117,6 @@ public class SettingsController : Controller
             Role = user.Role.ToString(),
             CreatedAt = user.CreatedAt
         });
-    }
-
-    // ---------------------------------------------------------
-    // APPLICATION (Admin only - enforced server-side)
-    // ---------------------------------------------------------
-    [Authorize(Roles = AppRoles.Admin)]
-    [HttpGet]
-    public async Task<IActionResult> Application()
-    {
-        var s = await _appSettings.GetAsync();
-        ViewBag.SettingsStorageUnavailable = !_appSettings.IsPersistentStorageAvailable;
-        return View(new AppSettingsFormModel
-        {
-            BusinessName = s.BusinessName,
-            CurrencySymbol = s.CurrencySymbol
-        });
-    }
-
-    [Authorize(Roles = AppRoles.Admin)]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Application(AppSettingsFormModel model)
-    {
-        if (!ModelState.IsValid) return View(model);
-
-        var (ok, error) = await _appSettings.SaveAsync(model.BusinessName, model.CurrencySymbol);
-        if (!ok)
-        {
-            ModelState.AddModelError(string.Empty, error ?? "Could not save settings.");
-            return View(model);
-        }
-
-        Flash("success", "Application settings saved.");
-        return RedirectToAction(nameof(Application));
     }
 
     // ---------------------------------------------------------

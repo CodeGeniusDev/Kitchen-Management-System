@@ -1,6 +1,4 @@
-﻿@inject KitchenManagementSystem.Services.IAppSettings AppSettings
 @{
-    var appSettings = await AppSettings.GetAsync();
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
     var pageTitle = ViewData["Title"]?.ToString() ?? "Dashboard";
 
@@ -18,7 +16,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@pageTitle - @appSettings.BusinessName</title>
+    <title>@pageTitle - @AppInfo.BusinessName</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -26,7 +24,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value"
-      data-app-name="@appSettings.BusinessName">
+      data-app-name="@AppInfo.BusinessName">
     <!-- hx-boost: all internal links/forms inside become AJAX requests.
          hx-target: only #main-content is swapped (sidebar/header persist).
          hx-push-url: browser URL updates; Back/Forward work via htmx history.
@@ -45,7 +43,7 @@
                 <span class="brand-mark" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;background:var(--leaf);">
                     <i data-lucide="chef-hat" style="width:19px;height:19px;color:#fff;"></i>
                 </span>
-                <span>@appSettings.BusinessName</span>
+                <span>@AppInfo.BusinessName</span>
             </div>
 
             <nav class="sidebar-nav">
@@ -154,7 +152,7 @@
             </main>
 
             <footer class="app-footer">
-                &copy; @DateTime.Now.Year @appSettings.BusinessName
+                &copy; @DateTime.Now.Year @AppInfo.BusinessName
             </footer>
         </div>
     </div>

@@ -23,20 +23,6 @@ public class ChangePasswordFormModel
     public string ConfirmNewPassword { get; set; } = string.Empty;
 }
 
-/// <summary>Admin application settings form.</summary>
-public class AppSettingsFormModel
-{
-    [Required(ErrorMessage = "Business name is required.")]
-    [StringLength(50, MinimumLength = 2, ErrorMessage = "Business name must be 2-50 characters.")]
-    [Display(Name = "Business Name")]
-    public string BusinessName { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "Currency symbol is required.")]
-    [StringLength(5, MinimumLength = 1, ErrorMessage = "Currency symbol must be 1-5 characters.")]
-    [Display(Name = "Currency Symbol")]
-    public string CurrencySymbol { get; set; } = string.Empty;
-}
-
 /// <summary>Read-only account information for Settings > Account.</summary>
 public class AccountInfoViewModel
 {
