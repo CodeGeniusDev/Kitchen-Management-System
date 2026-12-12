@@ -109,18 +109,6 @@ body {
 }
 .nav-link .lucide { width: 17px; height: 17px; }
 
-/* Stock summary panel (sidebar bottom card) */
-.stock-panel {
-  margin: 10px 14px 14px;
-  padding: 14px;
-  border-radius: 12px;
-  background: rgba(255,255,255,.07);
-  border: 1px solid rgba(255,255,255,.1);
-}
-.stock-panel .label { font-size: .72rem; color: #9DB8AA; text-transform: uppercase; letter-spacing: .06em; }
-.stock-panel .value { font-size: 1.5rem; font-weight: 700; color: #fff; line-height: 1.2; }
-.stock-panel .sub { font-size: .78rem; color: #9DB8AA; }
-
 .sidebar-bottom {
   border-top: 1px solid rgba(255,255,255,.08);
   padding: 10px 12px;

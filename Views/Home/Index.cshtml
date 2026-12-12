@@ -21,8 +21,8 @@ else
 @* HTMX: out-of-band title swap - updates header title on partial navigation *@
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
 
-@* Inert JSON data consumed by site.js after each swap (calendar dots, stock health) *@
-<script type="application/json" id="km-dash-data">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { orderDates = Model.OrderDates, lowStock = Model.LowStockTotal }))</script>
+@* Inert JSON data consumed by site.js after each swap for calendar dots. *@
+<script type="application/json" id="km-dash-data">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { orderDates = Model.OrderDates }))</script>
 
 <!-- ===== Date filter row ===== -->
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">

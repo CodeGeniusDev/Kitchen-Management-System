@@ -125,25 +125,8 @@
         render();
     }
 
-    // ---------- Sidebar stock health + title + active nav ----------
-    let stockHealthRequest = null;
+    // ---------- Header title + active navigation ----------
     function syncChromeFromContent() {
-        const dataEl = document.getElementById('km-dash-data');
-        const stockEl = document.getElementById('stockHealthValue');
-        if (dataEl && stockEl) {
-            try {
-                const data = JSON.parse(dataEl.textContent);
-                if (typeof data.lowStock === 'number') stockEl.textContent = data.lowStock;
-            } catch (err) { /* ignore */ }
-        } else if (stockEl && stockEl.textContent.trim() === '—' && !stockHealthRequest) {
-            stockHealthRequest = fetch('/Inventory/LowStockCount')
-                .then(res => res.ok ? res.json() : null)
-                .then(data => {
-                    if (data && Number.isInteger(data.lowStock)) stockEl.textContent = data.lowStock;
-                })
-                .catch(() => { /* keep the placeholder when stock data is unavailable */ });
-        }
-
         // Header title + document title come from the OOB-swapped span
         const titleEl = document.getElementById('htmxPageTitle');
         const appName = (document.body && document.body.dataset.appName) || 'Kitchen Management System';

@@ -100,15 +100,6 @@
                 </a>
             </nav>
 
-            <!-- Stock summary panel (sidebar bottom, like "Upgrade" card) -->
-            <div class="stock-panel">
-                <div class="label">Stock Health</div>
-                <div class="value" id="stockHealthValue">—</div>
-                <div class="sub">items at or below reorder level</div>
-                <a asp-controller="Inventory" asp-action="LowStock"
-                   class="text-xs font-semibold mt-2 inline-block" style="color:#9DB8AA;">View inventory →</a>
-            </div>
-
             <div class="sidebar-bottom">
                 <a class="nav-link @(currentController == "Settings" ? "active" : "")"
                    asp-controller="Settings" asp-action="Profile">
