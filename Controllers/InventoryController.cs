@@ -55,6 +55,14 @@ public class InventoryController : Controller
         return View(items);
     }
 
+    // Small read-only count for the shared sidebar on non-dashboard pages.
+    [HttpGet]
+    public async Task<IActionResult> LowStockCount()
+    {
+        var items = await _inventory.GetLowStockAsync();
+        return Json(new { lowStock = items.Count });
+    }
+
     // ---------------------------------------------------------
     // HISTORY: all stock transactions, newest first
     // ---------------------------------------------------------

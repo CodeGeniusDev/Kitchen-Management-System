@@ -52,6 +52,7 @@
         if (!calGrid || calGrid.dataset.kmInit === '1') return;
         calGrid.dataset.kmInit = '1';
 
+        let orderDates = new Set();
         function refreshOrderDates() {
             orderDates = new Set();
             // Re-query every time: #km-dash-data is replaced on each HTMX swap.
@@ -125,6 +126,7 @@
     }
 
     // ---------- Sidebar stock health + title + active nav ----------
+    let stockHealthRequest = null;
     function syncChromeFromContent() {
         const dataEl = document.getElementById('km-dash-data');
         const stockEl = document.getElementById('stockHealthValue');
@@ -133,6 +135,13 @@
                 const data = JSON.parse(dataEl.textContent);
                 if (typeof data.lowStock === 'number') stockEl.textContent = data.lowStock;
             } catch (err) { /* ignore */ }
+        } else if (stockEl && stockEl.textContent.trim() === '—' && !stockHealthRequest) {
+            stockHealthRequest = fetch('/Inventory/LowStockCount')
+                .then(res => res.ok ? res.json() : null)
+                .then(data => {
+                    if (data && Number.isInteger(data.lowStock)) stockEl.textContent = data.lowStock;
+                })
+                .catch(() => { /* keep the placeholder when stock data is unavailable */ });
         }
 
         // Header title + document title come from the OOB-swapped span

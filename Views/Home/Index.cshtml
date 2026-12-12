@@ -8,6 +8,16 @@
     var customTo = ViewBag.CustomTo as string ?? Model.RangeEnd.ToString("yyyy-MM-dd");
 }
 
+@if (ViewBag.DashboardError == true)
+{
+    <div class="card card-pad" role="alert">
+        <h2 class="text-lg font-semibold text-ink">Could not load dashboard data</h2>
+        <p class="text-sm text-muted mt-2">The dashboard data is temporarily unavailable. Please try again later.</p>
+    </div>
+}
+else
+{
+
 @* HTMX: out-of-band title swap - updates header title on partial navigation *@
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
 
@@ -22,7 +32,7 @@
             {
                 <a class="pill @(Model.DateRange == r ? "active" : "")"
                    asp-action="Index" asp-route-range="@r">
-                    @r.Substring(0, 1).ToUpper() + r.Substring(1)
+                    @($"{char.ToUpperInvariant(r[0])}{r[1..]}")
                 </a>
             }
             <a class="pill @(isCustom ? "active" : "")"
@@ -451,3 +461,4 @@
     </div>
 </div>
 
+}

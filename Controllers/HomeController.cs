@@ -14,11 +14,13 @@ public class HomeController : Controller
 {
     private readonly KitchenDbContext _db;
     private readonly IDashboardService _dashboard;
+    private readonly ILogger<HomeController> _logger;
 
-    public HomeController(KitchenDbContext db, IDashboardService dashboard)
+    public HomeController(KitchenDbContext db, IDashboardService dashboard, ILogger<HomeController> logger)
     {
         _db = db;
         _dashboard = dashboard;
+        _logger = logger;
     }
 
     // Dashboard - every number comes from DashboardService scoped to the
@@ -34,10 +36,11 @@ public class HomeController : Controller
         {
             vm = await _dashboard.GetDashboardAsync(range, from, to, isManager);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // DB unavailable - render page with empty data.
-            vm = new DashboardViewModel { DateRange = range };
+            _logger.LogError(ex, "Could not load dashboard data for user {UserId}.", User.FindFirstValue(ClaimTypes.NameIdentifier));
+            ViewBag.DashboardError = true;
+            return View(new DashboardViewModel { DateRange = range });
         }
 
         // Echo the resolved custom dates back so the range picker stays filled.
@@ -50,10 +53,10 @@ public class HomeController : Controller
         return View(vm);
     }
 
-    // Alias kept for future DashboardController split, or direct /Home/Dashboard URL
+    // Preserve old direct links while routing to the canonical dashboard action.
     public IActionResult Dashboard()
     {
-        return View("Index");
+        return RedirectToAction(nameof(Index));
     }
 
     /// <summary>
