@@ -66,7 +66,6 @@ public class UserService : IUserService
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(user.Id);
         return (true, null);
     }
 
@@ -107,7 +106,6 @@ public class UserService : IUserService
         }
 
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(user.Id);
         return (true, null);
     }
 
@@ -127,7 +125,6 @@ public class UserService : IUserService
 
         user.IsActive = isActive;
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(user.Id);
         return (true, null);
     }
 
@@ -164,7 +161,6 @@ public class UserService : IUserService
 
         user.PasswordHash = _auth.HashPassword(newPassword);
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(userId);
         return (true, null);
     }
 
@@ -180,7 +176,6 @@ public class UserService : IUserService
         user.FullName = fullName.Trim();
         user.Email = emailTrim;
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(userId);
         return true;
     }
 

@@ -32,6 +32,7 @@ public class AccountController : Controller
     // ---------------------------------------------------------
     [AllowAnonymous]
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
@@ -43,6 +44,7 @@ public class AccountController : Controller
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Login(string emailOrUsername, string password, string? returnUrl = null)
     {
         ViewBag.ReturnUrl = returnUrl;
@@ -60,13 +62,11 @@ public class AccountController : Controller
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role.ToString()),
-            // Absolute session cap (8h) - checked on every request
-            new Claim("auth_time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString())
+            new Claim(ClaimTypes.Role, user.Role.ToString())
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
-        // One session per browser: sign out any existing principal first
+        // Replace any existing principal in this browser.
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
         await HttpContext.SignInAsync(
@@ -74,8 +74,7 @@ public class AccountController : Controller
             new ClaimsPrincipal(identity),
             new AuthenticationProperties
             {
-                IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8) // absolute max lifetime
+                IsPersistent = true
             });
 
         return RedirectToLocal(returnUrl);
@@ -93,6 +92,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        Response.Headers.CacheControl = "no-store";
         return RedirectToAction(nameof(Login));
     }
 

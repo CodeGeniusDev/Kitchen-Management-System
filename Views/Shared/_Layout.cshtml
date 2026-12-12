@@ -23,8 +23,7 @@
     <link rel="stylesheet" href="~/css/tailwind.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body data-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value"
-      data-app-name="@AppInfo.BusinessName">
+<body data-app-name="@AppInfo.BusinessName">
     <!-- hx-boost: all internal links/forms inside become AJAX requests.
          hx-target: only #main-content is swapped (sidebar/header persist).
          hx-push-url: browser URL updates; Back/Forward work via htmx history.

@@ -12,7 +12,6 @@ namespace KitchenManagementSystem.Controllers;
 /// role/username/id can never be changed through these forms.
 /// </summary>
 [Authorize]
-[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class SettingsController : Controller
 {
     private readonly IUserService _users;
