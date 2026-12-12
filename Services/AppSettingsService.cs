@@ -1,6 +1,7 @@
 using KitchenManagementSystem.Data;
 using KitchenManagementSystem.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace KitchenManagementSystem.Services;
 
@@ -21,10 +22,19 @@ public class AppSettingsService : IAppSettings
     private static readonly object Gate = new();
     private static AppSettingsSnapshot? _cached;
     private static DateTime _cacheExpiresUtc = DateTime.MinValue;
+    private static int _fallbackWarningLogged;
+    private static volatile bool _persistentStorageAvailable = true;
 
     private readonly KitchenDbContext _db;
+    private readonly ILogger<AppSettingsService> _logger;
 
-    public AppSettingsService(KitchenDbContext db) => _db = db;
+    public AppSettingsService(KitchenDbContext db, ILogger<AppSettingsService> logger)
+    {
+        _db = db;
+        _logger = logger;
+    }
+
+    public bool IsPersistentStorageAvailable => _persistentStorageAvailable;
 
     public async Task<AppSettingsSnapshot> GetAsync()
     {
@@ -40,17 +50,26 @@ public class AppSettingsService : IAppSettings
             var rows = await _db.AppSettings.AsNoTracking().ToListAsync();
             snapshot = Build(rows);
         }
-        catch
+        catch (Exception ex)
         {
-            // Table missing / DB down -> keep last good cache or defaults.
+            // Keep the defaults cached until the process restarts. In particular,
+            // avoid issuing the same failing query (and logging it) on every request.
+            if (Interlocked.Exchange(ref _fallbackWarningLogged, 1) == 0)
+                _logger.LogWarning(ex, "AppSettings storage is unavailable; using default business name and currency.");
             lock (Gate)
-                return _cached ?? Defaults;
+            {
+                _persistentStorageAvailable = false;
+                _cached = Defaults;
+                _cacheExpiresUtc = DateTime.MaxValue;
+                return Defaults;
+            }
         }
 
         lock (Gate)
         {
             _cached = snapshot;
             _cacheExpiresUtc = DateTime.UtcNow + CacheTtl;
+            _persistentStorageAvailable = true;
             return snapshot;
         }
     }

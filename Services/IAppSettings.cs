@@ -16,6 +16,7 @@ public sealed record AppSettingsSnapshot(string BusinessName, string CurrencySym
 /// </summary>
 public interface IAppSettings
 {
+    bool IsPersistentStorageAvailable { get; }
     Task<AppSettingsSnapshot> GetAsync();
 
     /// <summary>Admin-only save. Keys are a fixed whitelist; values validated.</summary>

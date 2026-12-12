@@ -21,6 +21,12 @@
 
     <div class="bg-white border border-line rounded-2xl shadow-sm p-6">
         <h2 class="text-lg font-semibold text-ink mb-1">Application Settings</h2>
+        @if (ViewBag.SettingsStorageUnavailable == true)
+        {
+            <div class="rounded-lg bg-red-50 border border-red-200 text-danger text-sm px-4 py-3 mb-4" role="status">
+                The AppSettings table is unavailable. Default values are in use, and changes cannot be saved.
+            </div>
+        }
         <p class="text-sm text-muted mb-5">
             Admin only. Changes apply on the next page load — no restart needed.
             Current preview: <strong>@settings.BusinessName</strong> · prices like

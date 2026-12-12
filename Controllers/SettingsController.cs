@@ -130,6 +130,7 @@ public class SettingsController : Controller
     public async Task<IActionResult> Application()
     {
         var s = await _appSettings.GetAsync();
+        ViewBag.SettingsStorageUnavailable = !_appSettings.IsPersistentStorageAvailable;
         return View(new AppSettingsFormModel
         {
             BusinessName = s.BusinessName,
