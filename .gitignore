@@ -34,6 +34,7 @@ node_modules/
 *.log
 *.tmp
 *.temp
+backup_*.sql
 
 # OS files
 .DS_Store
