@@ -25,6 +25,9 @@ public class UserFormModel : IValidatableObject
     [StringLength(150)]
     public string Email { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Select a role.")]
+    [RegularExpression("^(" + AppRoles.Admin + "|" + AppRoles.Manager + "|" + AppRoles.Staff + ")$",
+        ErrorMessage = "Select a valid role.")]
     [Display(Name = "Role")]
     public string Role { get; set; } = AppRoles.Staff;
 
