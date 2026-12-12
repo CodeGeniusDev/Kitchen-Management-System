@@ -8,7 +8,7 @@ namespace KitchenManagementSystem.Services;
 /// Report queries. Shared rules (never duplicated):
 ///  - Revenue = OrderMetrics.RevenueFilter (Completed only); pipeline = Pending+Preparing.
 ///  - Purchase totals = line-based SUM(qty*unitCost) — stored TotalAmount can differ.
-///  - Stock signs = Phase 6 consistency check: Purchase +, Sale/Wastage -, Adjustment by
+///  - Stock signs follow Inventory movement rules: Purchase +, Sale/Wastage -, Adjustment by
 ///    "ADJ:-" prefix; "ORD-{id}:REV" rows are positive Adjustments (order restores).
 ///
 /// Staff (isManager=false): money columns are never projected (unit cost, stock value,
@@ -393,7 +393,7 @@ public class ReportService : IReportService
                 Reference = t.Reference, Notes = t.Notes
             };
 
-        // Sign rules identical to the Phase 6 consistency check.
+        // Sign rules match the Inventory service movement rules.
         if (stockIn)
         {
             // Purchase(+) + Adjustment not ADJ:- (incl. ORD-*:REV restores)

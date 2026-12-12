@@ -10,7 +10,7 @@ namespace KitchenManagementSystem.Services;
 /// <summary>
 /// Inventory + stock transaction service.
 ///
-/// STOCK CONSISTENCY RULE: every stock mutation goes through
+/// STOCK MOVEMENT RULE: every stock mutation goes through
 /// ApplyStockMovementAsync - a single DB transaction that locks the
 /// ingredient's inventory rows (SELECT ... FOR UPDATE), validates the
 /// result is non-negative, writes the StockTransactions ledger row and
@@ -252,54 +252,6 @@ public class InventoryService : IInventoryService
             }).Take(take).ToListAsync();
     }
 
-    /// <summary>
-    /// Admin-only consistency report: stored SUM(Inventories) vs ledger
-    /// reconstructed from StockTransactions (Purchase +, Sale/Wastage -, Adjustment by ADJ: sign).
-    /// Read-only - never auto-fixes.
-    /// </summary>
-    public async Task<List<StockConsistencyItem>> GetConsistencyReportAsync()
-    {
-        var ingredients = await _db.Ingredients
-            .Where(i => i.IsActive)
-            .Select(i => new { i.Id, i.Name, i.Unit })
-            .ToListAsync();
-
-        var stocks = await StockSums().ToListAsync();
-        var stockMap = stocks.ToDictionary(s => s.IngredientId, s => s.Qty);
-
-        var txRows = await _db.StockTransactions
-            .Select(t => new { t.IngredientId, t.TransactionType, t.Quantity, t.Reference })
-            .ToListAsync();
-
-        var ledger = new Dictionary<int, decimal>();
-        foreach (var t in txRows)
-        {
-            var sign = t.TransactionType switch
-            {
-                TransactionType.Purchase => 1m,
-                TransactionType.Sale or TransactionType.Wastage => -1m,
-                TransactionType.Adjustment =>
-                    (t.Reference ?? "").StartsWith("ADJ:-", StringComparison.OrdinalIgnoreCase) ? -1m : 1m,
-                _ => 0m
-            };
-            ledger[t.IngredientId] = ledger.GetValueOrDefault(t.IngredientId) + sign * t.Quantity;
-        }
-
-        return ingredients.Select(i =>
-        {
-            var stored = stockMap.GetValueOrDefault(i.Id) ?? 0m;
-            var led = ledger.GetValueOrDefault(i.Id);
-            return new StockConsistencyItem
-            {
-                IngredientId = i.Id,
-                Name = i.Name,
-                Unit = i.Unit,
-                StoredStock = stored,
-                LedgerStock = led
-            };
-        }).OrderBy(x => x.Matches).ThenBy(x => x.Name).ToList();
-    }
-
     public async Task<decimal> GetStockAsync(int ingredientId) =>
         await _db.Inventories.Where(i => i.IngredientId == ingredientId)
             .SumAsync(i => (decimal?)i.QuantityInStock) ?? 0m;
@@ -320,8 +272,8 @@ public class InventoryService : IInventoryService
             reference, notes, null, ambientTx);
 
     /// <summary>
-    /// Generic movement inside a caller-owned transaction. Sign map matches
-    /// the consistency check exactly: Purchase/Adjustment = +qty,
+    /// Generic movement inside a caller-owned transaction. Sign map:
+    /// Purchase/Adjustment = +qty,
     /// Sale/Wastage = -qty.
     /// </summary>
     public Task<StockOpResult> StockMovementInTransactionAsync(int ingredientId, TransactionType type,

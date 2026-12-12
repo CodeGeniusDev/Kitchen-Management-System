@@ -8,7 +8,7 @@ namespace KitchenManagementSystem.Controllers;
 
 /// <summary>
 /// Inventory: stock overview, stock in/out, adjustments, low-stock list,
-/// transaction history and the admin consistency check.
+/// and transaction history.
 /// All roles can view; Admin/Manager can mutate stock.
 /// EVERY stock change goes through IInventoryService (single transaction core).
 /// </summary>
@@ -75,17 +75,6 @@ public class InventoryController : Controller
         ViewBag.TotalCount = total;
         ViewBag.Ingredients = await IngredientItems();
         return View(items);
-    }
-
-    // ---------------------------------------------------------
-    // CONSISTENCY (Admin only, read-only)
-    // ---------------------------------------------------------
-    [Authorize(Roles = "Admin")]
-    public async Task<IActionResult> Consistency()
-    {
-        var report = await _inventory.GetConsistencyReportAsync();
-        ViewBag.MismatchCount = report.Count(r => !r.Matches);
-        return View(report);
     }
 
     // ---------------------------------------------------------

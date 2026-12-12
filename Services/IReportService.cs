@@ -5,7 +5,7 @@ namespace KitchenManagementSystem.Services;
 /// <summary>
 /// All report queries. Numbers must never drift from module pages/dashboard:
 /// revenue = OrderMetrics (Completed only), purchase totals are line-based,
-/// stock signs follow the Phase 6 consistency-check rules.
+/// stock signs follow the Inventory service movement rules.
 /// isManager=false strips every money value server-side (Staff reports).
 /// </summary>
 public interface IReportService
