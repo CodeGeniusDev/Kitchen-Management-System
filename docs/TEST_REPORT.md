@@ -355,3 +355,9 @@ This SQL was not run. The test database was not altered by it.
 - The real database was not written to.
 - `kitchen_management_test` and `kitchen_management_cleanup` remain intact.
 - The cleanup script was not run on the real database.
+- The representative field matrix did not run a full minimum/maximum value
+  matrix for every field. It covered typical values, invalid/empty values,
+  one-character-over limits, decimals, dates, text round trips, and edit
+  round trips.
+- Inactive dropdown-item behavior and every list/report filter combination
+  were not exhaustively tested.
