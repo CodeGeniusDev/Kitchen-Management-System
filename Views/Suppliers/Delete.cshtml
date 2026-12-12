@@ -3,7 +3,7 @@
     ViewData["Title"] = "Delete Supplier";
     var purchaseCount = (int)ViewBag.PurchaseCount;
     var blocked = purchaseCount > 0;
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 }
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>

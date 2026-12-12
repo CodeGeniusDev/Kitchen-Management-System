@@ -4,8 +4,8 @@
 -- Run AFTER 02_CreateTables.sql.
 -- All inserts run inside ONE transaction: either everything is
 -- inserted or nothing is (keeps data consistent).
--- NOTE: PasswordHash below is a placeholder - replace with a real
---       hashed password when authentication is implemented.
+-- NOTE: Placeholder hashes cannot authenticate. Use real hashed credentials
+--       only in local setup; never commit them.
 -- ============================================================
 
 USE kitchen_management;

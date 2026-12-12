@@ -6,7 +6,7 @@ namespace KitchenManagementSystem.Models;
 /// Form model for admin user create/edit.
 /// Password is only required on create (or when resetting on edit).
 /// </summary>
-public class UserFormModel
+public class UserFormModel : IValidatableObject
 {
     public int Id { get; set; }
 
@@ -25,6 +25,9 @@ public class UserFormModel
     [StringLength(150)]
     public string Email { get; set; } = string.Empty;
 
+    [Required(ErrorMessage = "Select a role.")]
+    [RegularExpression("^(" + AppRoles.Admin + "|" + AppRoles.Manager + "|" + AppRoles.Staff + ")$",
+        ErrorMessage = "Select a valid role.")]
     [Display(Name = "Role")]
     public string Role { get; set; } = AppRoles.Staff;
 
@@ -35,6 +38,12 @@ public class UserFormModel
 
     [Display(Name = "Active")]
     public bool IsActive { get; set; } = true;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Id == 0 && string.IsNullOrWhiteSpace(Password))
+            yield return new ValidationResult("Password is required.", new[] { nameof(Password) });
+    }
 }
 
 /// <summary>Model for the profile page (own details + password change).</summary>

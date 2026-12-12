@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Ingredient Details";
     var ing = Model.Ingredient;
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
     var statusLabel = Model.StockStatus switch
     {
         "InStock" => "In stock",

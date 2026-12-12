@@ -3,7 +3,7 @@
     ViewData["Title"] = "Delete Ingredient";
     var usage = ViewBag.Usage as KitchenManagementSystem.Services.IngredientUsage;
     var blocked = usage != null && usage.Total > 0;
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 }
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>

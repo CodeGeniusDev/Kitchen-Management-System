@@ -9,7 +9,7 @@
     var totalPages = (int)ViewBag.TotalPages;
     var totalCount = (int)ViewBag.TotalCount;
     var summary = ViewBag.Summary as KitchenManagementSystem.Services.StockSummary;
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     string StatusLabel(string s) => s switch
     {
@@ -22,11 +22,11 @@
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
 
-<div class="flex items-center justify-between mb-5">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
     <h1 class="text-xl font-bold" style="color:var(--ink)">Inventory</h1>
     @if (canManage)
     {
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <a asp-action="StockIn" class="btn btn-success">
                 <i data-lucide="package-plus"></i> Stock In
             </a>
@@ -45,7 +45,7 @@
     <partial name="_StatCard" model='new StatCardModel("Ingredients Tracked", summary?.TrackedCount.ToString() ?? "0", "carrot", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Low Stock", summary?.LowStockCount.ToString() ?? "0", "triangle-alert", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Out of Stock", summary?.OutOfStockCount.ToString() ?? "0", "package-x", false, null)' />
-    <partial name="_StatCard" model='new StatCardModel("Total Stock Value", "Rs " + (summary?.TotalStockValue ?? 0m).ToString("N2"), "banknote", false, null)' />
+    <partial name="_StatCard" model='new StatCardModel("Total Stock Value", AppInfo.Money(summary?.TotalStockValue ?? 0m, "N2"), "banknote", false, null)' />
 </div>
 
 <!-- Search & filter bar -->
@@ -181,10 +181,4 @@
     <a asp-action="History" class="btn btn-outline">
         <i data-lucide="history"></i> Transaction History
     </a>
-    @if (User.IsInRole("Admin"))
-    {
-        <a asp-action="Consistency" class="btn btn-outline">
-            <i data-lucide="shield-check"></i> Consistency Check
-        </a>
-    }
 </div>

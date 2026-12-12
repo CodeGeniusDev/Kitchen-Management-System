@@ -32,22 +32,25 @@ public class AccountController : Controller
     // ---------------------------------------------------------
     [AllowAnonymous]
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToLocal(returnUrl);
         ViewBag.ReturnUrl = returnUrl;
-        return View();
+        return View(new LoginFormModel { ReturnUrl = returnUrl });
     }
 
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(string emailOrUsername, string password, string? returnUrl = null)
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Login(LoginFormModel model)
     {
-        ViewBag.ReturnUrl = returnUrl;
+        ViewBag.ReturnUrl = model.ReturnUrl;
+        if (!ModelState.IsValid) return View(model);
 
-        var user = await _auth.ValidateCredentialsAsync(emailOrUsername, password);
+        var user = await _auth.ValidateCredentialsAsync(model.EmailOrUsername, model.Password);
         if (user == null)
         {
             // Generic message - never reveal whether email or password was wrong
@@ -60,13 +63,11 @@ public class AccountController : Controller
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.FullName),
             new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Role, user.Role.ToString()),
-            // Absolute session cap (8h) - checked on every request
-            new Claim("auth_time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString())
+            new Claim(ClaimTypes.Role, user.Role.ToString())
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
-        // One session per browser: sign out any existing principal first
+        // Replace any existing principal in this browser.
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
         await HttpContext.SignInAsync(
@@ -74,11 +75,10 @@ public class AccountController : Controller
             new ClaimsPrincipal(identity),
             new AuthenticationProperties
             {
-                IsPersistent = true,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8) // absolute max lifetime
+                IsPersistent = true
             });
 
-        return RedirectToLocal(returnUrl);
+        return RedirectToLocal(model.ReturnUrl);
     }
 
     // ---------------------------------------------------------
@@ -93,6 +93,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        Response.Headers.CacheControl = "no-store";
         return RedirectToAction(nameof(Login));
     }
 
@@ -141,60 +142,16 @@ public class AccountController : Controller
     }
 
     // ---------------------------------------------------------
-    // PROFILE (own details + change password)
+    // PROFILE - canonical page moved to /Settings/Profile.
+    // Kept as a redirect so old links/bookmarks keep working.
     // ---------------------------------------------------------
     [Authorize]
-    [HttpGet]
-    public async Task<IActionResult> Profile()
-    {
-        var user = await _users.GetByIdAsync(CurrentUserId);
-        if (user == null) return RedirectToAction(nameof(Login));
-
-        return View(new ProfileViewModel
-        {
-            Id = user.Id,
-            FullName = user.FullName,
-            Email = user.Email,
-            Username = user.Username,
-            Role = user.Role.ToString()
-        });
-    }
+    public IActionResult Profile() => RedirectToAction("Profile", "Settings");
 
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Profile(ProfileViewModel model)
-    {
-        if (!ModelState.IsValid) return View(model);
-
-        var ok = await _users.UpdateProfileAsync(CurrentUserId, model.FullName, model.Email);
-        if (!ok)
-        {
-            ModelState.AddModelError(string.Empty, "Could not save profile. Email may already be in use.");
-            return View(model);
-        }
-
-        // Password change is optional - only when a new password was supplied
-        if (!string.IsNullOrEmpty(model.NewPassword))
-        {
-            if (string.IsNullOrEmpty(model.CurrentPassword))
-            {
-                ModelState.AddModelError(string.Empty, "Current password is required to change password.");
-                return View(model);
-            }
-
-            var (pwdOk, pwdError) = await _users.ChangeOwnPasswordAsync(
-                CurrentUserId, model.CurrentPassword, model.NewPassword);
-            if (!pwdOk)
-            {
-                ModelState.AddModelError(string.Empty, pwdError ?? "Could not change password.");
-                return View(model);
-            }
-        }
-
-        TempData["Success"] = "Profile updated successfully.";
-        return RedirectToAction(nameof(Profile));
-    }
+    public IActionResult Profile(ProfileViewModel model) => RedirectToAction("Profile", "Settings");
 
     /// <summary>Only allow local return URLs (open-redirect protection).</summary>
     private IActionResult RedirectToLocal(string? returnUrl) =>

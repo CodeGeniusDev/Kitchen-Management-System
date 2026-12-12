@@ -56,8 +56,10 @@ public class OrderSummary
     public int PendingCount { get; init; }
     public int PreparingCount { get; init; }
     public int CompletedCount { get; init; }
-    /// <summary>Revenue = all non-Cancelled orders (same rule as dashboard).</summary>
+    /// <summary>Revenue = Completed orders only (OrderMetrics rule).</summary>
     public decimal Revenue { get; init; }
+    /// <summary>Pending+Preparing order value (in pipeline, not revenue).</summary>
+    public decimal InPipelineValue { get; init; }
 }
 
 /// <summary>Recipe option for the order form dropdown (active only).</summary>

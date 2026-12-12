@@ -1,8 +1,5 @@
 /* Tailwind CSS input file.
-   Preflight (CSS reset) IS imported - Bootstrap has been removed, so the
-   standard reset is safe and REQUIRED: it provides box-sizing: border-box
-   on all elements, which prevents inputs/buttons from overflowing their
-   containers when width:100% + padding + border are combined. */
+   Preflight is enabled to provide a consistent browser baseline. */
 
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/theme.css" layer(theme);

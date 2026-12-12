@@ -30,8 +30,17 @@
         </div>
         <div>
             <label asp-for="Password" class="block text-sm font-medium text-ink mb-1.5"></label>
-            <input asp-for="Password" type="password" autocomplete="new-password"
-                   class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+            @if (isEdit)
+            {
+                <input asp-for="Password" type="password" autocomplete="new-password"
+                       class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+            }
+            else
+            {
+                <input asp-for="Password" type="password" autocomplete="new-password" required="required"
+                       data-val="true" data-val-required="Password is required."
+                       class="w-full rounded-lg border border-line bg-app px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-leaf focus:border-leaf" />
+            }
             <span asp-validation-for="Password" class="text-xs text-danger"></span>
             <p class="text-xs text-muted mt-1">@(isEdit ? "Leave blank to keep the current password." : "Minimum 8 characters.")</p>
         </div>

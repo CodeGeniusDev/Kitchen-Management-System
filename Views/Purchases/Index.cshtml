@@ -11,7 +11,7 @@
     var totalPages = (int)ViewBag.TotalPages;
     var totalCount = (int)ViewBag.TotalCount;
     var summary = ViewBag.Summary as KitchenManagementSystem.Services.PurchaseSummary;
-    var canManage = User.IsInRole("Admin") || User.IsInRole("Manager");
+    var canManage = User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 }
 
 <span hx-swap-oob="innerHTML:#htmxPageTitle" style="display:none">@ViewData["Title"]</span>
@@ -31,7 +31,7 @@
     <partial name="_StatCard" model='new StatCardModel("Total Purchases", summary?.TotalPurchases.ToString() ?? "0", "shopping-cart", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Awaiting Receipt", summary?.OrderedCount.ToString() ?? "0", "clock", false, null)' />
     <partial name="_StatCard" model='new StatCardModel("Received", summary?.ReceivedCount.ToString() ?? "0", "package-check", false, null)' />
-    <partial name="_StatCard" model='new StatCardModel("Total Spent", "Rs " + (summary?.TotalSpent ?? 0m).ToString("N2"), "banknote", false, null)' />
+    <partial name="_StatCard" model='new StatCardModel("Total Spent", AppInfo.Money(summary?.TotalSpent ?? 0m, "N2"), "banknote", false, null)' />
 </div>
 
 <!-- Filters -->
@@ -45,9 +45,10 @@
             <label class="label">Status</label>
             <select name="status" class="select">
                 <option value="" selected="@(status == null)">All</option>
-                <option value="Ordered" selected="@(status == "Ordered")">Ordered</option>
-                <option value="Received" selected="@(status == "Received")">Received</option>
-                <option value="Cancelled" selected="@(status == "Cancelled")">Cancelled</option>
+                @foreach (var statusOption in Enum.GetValues<KitchenManagementSystem.Models.PurchaseStatus>())
+                {
+                    <option value="@statusOption" selected="@(status == statusOption.ToString())">@statusOption</option>
+                }
             </select>
         </div>
         <div class="flex-1 min-w-[160px]">

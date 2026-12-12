@@ -18,7 +18,7 @@ public class PurchasesController : Controller
 
     public PurchasesController(IPurchaseService purchases) => _purchases = purchases;
 
-    private bool CanManage => User.IsInRole("Admin") || User.IsInRole("Manager");
+    private bool CanManage => User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     // ---------------------------------------------------------
     // LIST
@@ -60,7 +60,7 @@ public class PurchasesController : Controller
     // ---------------------------------------------------------
     // CREATE
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -68,7 +68,7 @@ public class PurchasesController : Controller
         return View("Form", new PurchaseFormModel { PurchaseDate = DateTime.Today });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(PurchaseFormModel model)
@@ -94,7 +94,7 @@ public class PurchasesController : Controller
     // ---------------------------------------------------------
     // EDIT - only while Ordered (service enforces too)
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -125,7 +125,7 @@ public class PurchasesController : Controller
         });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, PurchaseFormModel model)
@@ -152,7 +152,7 @@ public class PurchasesController : Controller
     // ---------------------------------------------------------
     // RECEIVE - the critical atomic operation
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Receive(int id)
@@ -167,7 +167,7 @@ public class PurchasesController : Controller
     // ---------------------------------------------------------
     // CANCEL - only while Ordered
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int id)
@@ -182,7 +182,7 @@ public class PurchasesController : Controller
     // ---------------------------------------------------------
     // DELETE - only never-received purchases
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -196,7 +196,7 @@ public class PurchasesController : Controller
         return View(purchase);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

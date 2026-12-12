@@ -48,11 +48,11 @@ public class CategoriesController : Controller
     // ---------------------------------------------------------
     // CREATE
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public IActionResult Create() => View("Form", new CategoryFormModel());
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CategoryFormModel model)
@@ -73,7 +73,7 @@ public class CategoriesController : Controller
     // ---------------------------------------------------------
     // EDIT
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -89,7 +89,7 @@ public class CategoriesController : Controller
         });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, CategoryFormModel model)
@@ -111,7 +111,7 @@ public class CategoriesController : Controller
     // ---------------------------------------------------------
     // DELETE: confirmation page -> POST -> service blocks if in use
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -123,7 +123,7 @@ public class CategoriesController : Controller
         return View(category);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

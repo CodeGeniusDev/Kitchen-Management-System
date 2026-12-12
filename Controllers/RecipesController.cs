@@ -17,7 +17,7 @@ public class RecipesController : Controller
 
     public RecipesController(IRecipeService recipes) => _recipes = recipes;
 
-    private bool CanManage => User.IsInRole("Admin") || User.IsInRole("Manager");
+    private bool CanManage => User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     // ---------------------------------------------------------
     // LIST
@@ -52,7 +52,7 @@ public class RecipesController : Controller
     // ---------------------------------------------------------
     // CREATE
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -60,7 +60,7 @@ public class RecipesController : Controller
         return View("Form", new RecipeFormModel { IsActive = true, ServingSize = 1m });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(RecipeFormModel model)
@@ -86,7 +86,7 @@ public class RecipesController : Controller
     // ---------------------------------------------------------
     // EDIT
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -114,7 +114,7 @@ public class RecipesController : Controller
         });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, RecipeFormModel model)
@@ -141,7 +141,7 @@ public class RecipesController : Controller
     // ---------------------------------------------------------
     // DELETE: confirmation page -> POST; service blocks when in use
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -154,7 +154,7 @@ public class RecipesController : Controller
         return View(recipe);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
@@ -169,7 +169,7 @@ public class RecipesController : Controller
     // ---------------------------------------------------------
     // ACTIVATE / DEACTIVATE
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetActive(int id, bool isActive)

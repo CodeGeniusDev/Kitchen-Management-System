@@ -4,8 +4,8 @@
     var currentUserId = (int)ViewBag.CurrentUserId;
     string RoleBadge(string role) => role switch
     {
-        "Admin" => "bg-forest text-white",
-        "Manager" => "bg-info/15 text-info",
+        AppRoles.Admin => "bg-forest text-white",
+        AppRoles.Manager => "bg-info/15 text-info",
         _ => "bg-app text-muted border border-line"
     };
 }

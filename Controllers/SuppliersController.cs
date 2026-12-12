@@ -50,11 +50,11 @@ public class SuppliersController : Controller
     // ---------------------------------------------------------
     // CREATE
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public IActionResult Create() => View("Form", new SupplierFormModel { IsActive = true });
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(SupplierFormModel model)
@@ -75,7 +75,7 @@ public class SuppliersController : Controller
     // ---------------------------------------------------------
     // EDIT
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -95,7 +95,7 @@ public class SuppliersController : Controller
         });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, SupplierFormModel model)
@@ -117,7 +117,7 @@ public class SuppliersController : Controller
     // ---------------------------------------------------------
     // ACTIVATE / DEACTIVATE (soft toggle; deactivated hidden from dropdowns)
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetActive(int id, bool isActive)
@@ -132,7 +132,7 @@ public class SuppliersController : Controller
     // ---------------------------------------------------------
     // DELETE: confirmation page -> POST; blocked while purchases exist
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -145,7 +145,7 @@ public class SuppliersController : Controller
         return View(s);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

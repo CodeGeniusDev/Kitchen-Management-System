@@ -17,7 +17,7 @@ public class CustomersController : Controller
 
     public CustomersController(ICustomerService customers) => _customers = customers;
 
-    private bool CanManage => User.IsInRole("Admin") || User.IsInRole("Manager");
+    private bool CanManage => User.IsInRole(AppRoles.Admin) || User.IsInRole(AppRoles.Manager);
 
     // ---------------------------------------------------------
     // LIST
@@ -52,11 +52,11 @@ public class CustomersController : Controller
     // ---------------------------------------------------------
     // CREATE
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public IActionResult Create() => View("Form", new CustomerFormModel());
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(CustomerFormModel model)
@@ -77,7 +77,7 @@ public class CustomersController : Controller
     // ---------------------------------------------------------
     // EDIT
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -95,7 +95,7 @@ public class CustomersController : Controller
         });
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, CustomerFormModel model)
@@ -117,7 +117,7 @@ public class CustomersController : Controller
     // ---------------------------------------------------------
     // DELETE - only customers with zero orders
     // ---------------------------------------------------------
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -131,7 +131,7 @@ public class CustomersController : Controller
         return View(customer);
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = AppRoles.Admin + "," + AppRoles.Manager)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

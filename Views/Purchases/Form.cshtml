@@ -55,7 +55,11 @@
                         <label class="label">Ingredient</label>
                         <select name="Lines[@i].IngredientId" class="select line-ing">
                             <option value="">-- Select --</option>
-                            @foreach (var p in System.Text.Json.JsonSerializer.Deserialize<List<KitchenManagementSystem.Services.PurchaseIngredientPick>>(picksJson) ?? new())
+                            @foreach (var p in System.Text.Json.JsonSerializer.Deserialize<List<KitchenManagementSystem.Services.PurchaseIngredientPick>>(
+                                picksJson, new System.Text.Json.JsonSerializerOptions
+                                {
+                                    PropertyNameCaseInsensitive = true
+                                }) ?? new())
                             {
                                 <option value="@p.Id" selected="@(Model.Lines[i].IngredientId == p.Id)">@p.Name (@p.Unit)</option>
                             }

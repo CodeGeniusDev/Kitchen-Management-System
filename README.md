@@ -1,151 +1,140 @@
 # Kitchen Management System
 
-A web-based Kitchen Management System built as a university project.
-It manages ingredients, inventory, suppliers, recipes, customers, orders and purchases.
+A semester project for managing kitchen ingredients, stock, recipes, purchases, customers, and orders.
 
-## Technologies Used
+## Stack
 
-| Layer      | Technology                                              |
-|------------|---------------------------------------------------------|
-| Frontend   | HTML5, CSS3, JavaScript, Bootstrap 5, Tailwind CSS 4, Razor (.cshtml) |
-| Backend    | ASP.NET Core MVC, C#, .NET 10                            |
-| ORM        | Entity Framework Core 9 (Pomelo.EntityFrameworkCore.MySql) |
-| Database   | MySQL 8.4                                               |
+- ASP.NET Core MVC targeting `net10.0` (.NET SDK 10.0.404 verified on the development machine)
+- MySQL 8.4 and EF Core 9.0 with Pomelo 9.0.0
+- MySqlConnector 2.6.2
+- Tailwind CSS 4.3.5 (npm CLI); browser JavaScript is plain JavaScript
 
-## Project Folder Structure
+## Modules
 
+- Dashboard: order totals, completed-order revenue for managers, recent orders, and low stock
+- Categories, ingredients, suppliers, and inventory: catalogue, stock movements, adjustments, and history
+- Recipes: recipe ingredients, selling prices, and estimated ingredient cost
+- Purchases: ordered purchases and receiving into inventory
+- Customers and orders: order status transitions and stock deduction/restoration
+- Reports: inventory, orders, and purchases; reports are read-only
+- Users and account settings: role management, profile, and password change
+
+## Roles
+
+| Module | Admin | Manager | Staff |
+|---|---|---|---|
+| Categories, ingredients, suppliers | Manage and view | Manage and view | View |
+| Inventory and stock movements | Manage and view | Manage and view | View |
+| Recipes | Manage and view | Manage and view | View |
+| Purchases | Manage, receive, cancel, view | Manage, receive, cancel, view | View |
+| Orders | Create, edit, transition, cancel, delete, view | Create, edit, transition, cancel, delete, view | Create, view, forward transitions only |
+| Customers | Manage and view | Manage and view | View |
+| Reports | All three reports | All three reports | Inventory report only |
+| User management | Manage | No access | No access |
+| Profile and password | Own account | Own account | Own account |
+
+## Requirements
+
+- .NET 10 SDK
+- MySQL Server 8.4
+- Node.js and npm
+- A terminal (macOS Terminal or Windows PowerShell)
+
+Install the .NET 10 SDK from Microsoft's .NET download page. On macOS, MySQL 8.4 and Node.js can be installed with Homebrew. On Windows, use the MySQL and Node.js installers. Ensure `dotnet`, `mysql`, `node`, and `npm` are available on `PATH`.
+
+## Database setup
+
+Create a fresh database by running these scripts in order from a MySQL administrator account:
+
+1. `Database/01_CreateDatabase.sql`
+2. `Database/02_CreateTables.sql`
+3. `Database/03_InsertSampleData.sql`
+4. `Database/04_CreateViews.sql`
+5. `Database/05_CreateAppUser.sql`
+
+Run them once against an empty database. Script 03 inserts demonstration records, including two users with the literal placeholder hash `REPLACE_WITH_HASH`; those records cannot sign in. Script 05 replaces the local `kitchen_app` account if it already exists. Choose a strong password in that script before running it, and keep the same value only in local configuration.
+
+For a usable first administrator without seed users, run scripts 01, 02, 04, and 05, then start the app in Development and visit `/Account/Setup` before any active Admin exists. Setup is Development-only, forces the Admin role, and is disabled once an active Admin is present. If using script 03, prepare real password hashes in a local, untracked copy of its user seed rows; do not use plaintext passwords or commit the copy.
+
+### Demo account instructions
+
+Do not set passwords in SQL or commit them. To create clean demo accounts:
+
+- On a database with no active real Admin, start the app in Development and
+  use `/Account/Setup` to create the first Admin. The setup flow is disabled
+  after any active, non-placeholder Admin exists.
+- After signing in as Admin, use the Users page to create the Manager and
+  Staff accounts. Use the Users page to edit or reset a password only when
+  the app's password-change workflow is available.
+- Before running cleanup, confirm that at least one active Admin has a
+  known password. The current database's active Admin `abdullah` is kept
+  by `08_CleanupData.sql`; do not deactivate or remove it unless a
+  replacement has already been created and verified.
+
+### Optional real-data cleanup
+
+`Database/08_CleanupData.sql` is not part of fresh setup. It is an optional,
+one-time cleanup for an existing demo database. Review its preview queries
+before running it, and do not run it against a database that has not been
+backed up.
+
+Take a fresh backup first:
+
+```sh
+mysqldump -u ADMIN_USER -p --single-transaction --no-tablespaces \
+  --set-gtid-purged=OFF kitchen_management \
+  > backup_before_cleanup_YYYYMMDD.sql
 ```
-KitchenManagementSystem/
-├── Controllers/          # MVC controllers (HomeController for now)
-├── Models/               # EF Core entity classes + enums
-├── Data/                 # KitchenDbContext (EF Core DbContext)
-├── Services/             # Business logic services (added later per module)
-├── Views/                # Razor views
-│   ├── Home/             # Dashboard (Index) + /Home/DbCheck health check
-│   └── Shared/           # _Layout.cshtml (sidebar + topbar + footer)
-├── Database/             # SQL scripts (see "Database Scripts" below)
-│   └── archive/          # Old SQL Server drafts - NOT used
-├── tailwind.config.js    # Tailwind content scan paths
-├── package.json          # CSS build scripts only (no JS framework)
-├── wwwroot/
-│   ├── css/site.css        # App layout + theme styles
-│   ├── css/tailwind.input.css  # Tailwind source (preflight disabled)
-│   ├── css/tailwind.css    # Compiled Tailwind output (generated)
-│   ├── js/site.js          # Shared client-side script (sidebar toggle)
-│   ├── images/             # Static images
-│   └── lib/                # Bootstrap, jQuery (bundled by template)
-├── Program.cs            # App startup, DI, routing
-├── appsettings.json      # Configuration (placeholders only - no secrets)
-├── appsettings.Development.json  # LOCAL secrets - gitignored, do not commit
-└── KitchenManagementSystem.csproj
+
+Run the cleanup as the MySQL administrator:
+
+```sh
+mysql -u ADMIN_USER -p kitchen_management < Database/08_CleanupData.sql
 ```
 
-## Database Scripts (execution order)
+In MySQL Workbench, open `Database/08_CleanupData.sql`, confirm the `USE`
+statement and preview results, then execute the whole script as an
+administrator. The script's final verification block should show zero for
+the test-data, purchase-header, stock-mismatch, negative-stock, and
+missing-reference checks, with at least one active real Admin.
 
-All scripts are **MySQL 8.4** and safe to re-run (`IF NOT EXISTS` / `DROP VIEW IF EXISTS`).
+To restore the backup:
 
-| Order | File                        | Purpose                                        |
-|-------|-----------------------------|------------------------------------------------|
-| 1     | `01_CreateDatabase.sql`     | Creates `kitchen_management` database          |
-| 2     | `02_CreateTables.sql`       | 13 tables with PKs, FKs, CHECK constraints, indexes |
-| 3     | `03_InsertSampleData.sql`   | Sample data inside ONE transaction             |
-| 4     | `04_CreateViews.sql`        | Helper views (low stock, order summary, recipe cost) |
-| 5     | `05_CreateAppUser.sql`      | Dedicated least-privilege app DB user          |
-
-> `Database/archive/SQLQuery1-5.sql` are old **SQL Server (T-SQL)** drafts kept for
-> reference only - they cannot run on MySQL and are not part of the schema.
-
-### Run the scripts
-
-```bash
-cd KitchenManagementSystem/Database
-mysql -u root < 01_CreateDatabase.sql
-mysql -u root < 02_CreateTables.sql
-mysql -u root < 03_InsertSampleData.sql
-mysql -u root < 04_CreateViews.sql
-# Edit 05_CreateAppUser.sql password first, then:
-mysql -u root < 05_CreateAppUser.sql
+```sh
+mysql -u ADMIN_USER -p kitchen_management < backup_before_cleanup_YYYYMMDD.sql
 ```
 
-## Database Schema
+## Configure the connection
 
-**Tables (13):** `Users`, `Categories`, `Suppliers`, `Ingredients`, `Inventories`,
-`StockTransactions`, `Recipes`, `RecipeIngredients`, `Customers`, `Orders`,
-`OrderItems`, `Purchases`, `PurchaseItems`.
+The committed `appsettings.json` contains a placeholder connection string. Keep real credentials outside tracked files.
 
-**Key design decisions:**
-- All tables use `InnoDB` + `utf8mb4`; money/quantity columns are `DECIMAL(18,2)`.
-- Enum-like columns (`Role`, `Status`, `TransactionType`) are `VARCHAR` with `CHECK`
-  constraints listing allowed values.
-- `Inventories.QuantityInStock >= 0` prevents negative stock; all quantities/prices
-  have `CHECK` constraints.
-- `Orders.CustomerId` is nullable → walk-in customers allowed.
-- `RecipeIngredients` and join tables (`OrderItems`, `PurchaseItems`) link many-to-many
-  relationships with their own surrogate PKs.
-- Indexes on all foreign keys + `Orders.Status`, `StockTransactions.CreatedAt`.
+On macOS or Windows, from the project root:
 
-**Views (3):** `vw_LowStockIngredients`, `vw_OrderSummary`, `vw_RecipeCost`.
+```sh
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=kitchen_management;User=kitchen_app;Password=YOUR_LOCAL_PASSWORD;"
+```
 
-EF Core models in `Models/` mirror the tables. Enums are stored as strings via
-`HasConversion<string>()`. The SQL scripts are the **source of truth** for the
-schema - EF Core migrations are intentionally NOT used (no `Migrations/` folder,
-no `Database.Migrate()` call) so nothing overwrites the SQL-defined schema.
+Alternatively, set the environment variable `ConnectionStrings__DefaultConnection` for the process. `appsettings.Development.json` is ignored by Git and can hold local-only configuration. Use the `kitchen_app` account for the application, not the MySQL administrator account.
 
-## Configure MySQL
+## Build and run
 
-1. Create the database user (script `05_CreateAppUser.sql`) and note the password.
-2. Put the **real** connection string in `appsettings.Development.json`
-   (this file is gitignored):
-
-   ```json
-   "ConnectionStrings": {
-     "DefaultConnection": "Server=localhost;Port=3306;Database=kitchen_management;User=kitchen_app;Password=YOUR_PASSWORD;"
-   }
-   ```
-
-3. `appsettings.json` keeps placeholders only - **never commit real credentials**.
-   Alternatives: .NET user-secrets (`dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..."`).
-
-## Run the Project
-
-```bash
-cd KitchenManagementSystem
-dotnet restore
+```sh
+npm install
+npm run css:build
+dotnet build
 dotnet run
 ```
 
-Dashboard: `/` — Database health check: `/Home/DbCheck` (temporary, dev only).
+Open the local URL printed by `dotnet run`. After adding or changing Tailwind classes in a view, run `npm run css:build` again.
 
-## Tailwind CSS
+## Troubleshooting
 
-Tailwind CSS v4 is compiled locally (no CDN). Bootstrap and Tailwind coexist —
-Tailwind's preflight/reset is disabled so it won't fight Bootstrap's styles.
+- **Port is in use:** stop the process using that port or start with `dotnet run --urls http://localhost:5090`.
+- **MySQL connection fails:** check that MySQL is running, the database exists, the `kitchen_app` grant is present, and the local connection string is correct.
+- **New view styles do not appear:** run `npm run css:build`, then reload the page.
+- **Seed user cannot sign in:** `REPLACE_WITH_HASH` is intentionally not a password hash. Use a real local hash or create the first Admin through Development setup on a database with no active Admin.
 
-```bash
-npm install          # once, after cloning
-npm run css:build    # compile once
-npm run css:watch    # recompile automatically while editing .cshtml files
-```
+## Two-person Git workflow
 
-Only classes found in `Views/**/*.cshtml` (and `wwwroot/js`) are generated.
-**Important:** after adding a new view or new Tailwind classes, run
-`npm run css:build` (or keep `npm run css:watch` running during development).
-If pages render unstyled, the compiled CSS is stale - rebuild it.
-
-## Security Notes
-
-- Dedicated DB user `kitchen_app`@`localhost` with only `SELECT, INSERT, UPDATE, DELETE`
-  on `kitchen_management.*` - no root account, no DDL rights.
-- Passwords/connection strings live only in `appsettings.Development.json` (gitignored)
-  or user-secrets; `appsettings.json` has placeholders.
-- EF Core uses parameterized queries - never concatenate user input into SQL.
-- `/Home/DbCheck` is Admin-only and returns generic status only; real exception details stay in logs.
-- Passwords are hashed with ASP.NET Core `PasswordHasher` (PBKDF2). Sample users
-  in `03_InsertSampleData.sql` have `REPLACE_WITH_HASH` placeholders and cannot log in.
-
-## Authentication & Users
-
-Cookie auth (HttpOnly, SameSite=Lax, sliding 8h). Login: `/Account/Login`.
-First admin: visit `/Account/Setup` in Development (disabled once an admin exists).
-Roles: Admin (everything), Manager (view + manage Ingredients), Staff (read-only).
-User management: `/Users` (Admin only). Deactivated users cannot log in.
+Keep `main` as the reviewed integration branch. Each student creates a short-lived branch from the agreed base, commits one coherent change, and opens a review before integration. Pull the latest base before starting new work, avoid editing the same files at the same time, and never commit local settings, database backups, or generated secrets.

@@ -11,6 +11,8 @@ public interface IUserService
     Task<(bool Ok, string? Error)> UpdateAsync(int id, UserFormModel model, int actingUserId);
     Task<(bool Ok, string? Error)> SetActiveAsync(int id, bool isActive, int actingUserId);
     Task<(bool Ok, string? Error)> ChangeOwnPasswordAsync(int userId, string currentPassword, string newPassword);
+    /// <summary>Verifies the signed-in user's own password (throttled like login).</summary>
+    Task<(bool Ok, string? Error)> VerifyOwnCredentialAsync(int userId, string password);
     Task<bool> UpdateProfileAsync(int userId, string fullName, string email);
     Task<int> CountActiveAdminsAsync();
 }

@@ -28,6 +28,13 @@ public class AuthService : IAuthService
 
     private static readonly ConcurrentDictionary<string, AttemptState> _attempts = new();
 
+    public bool IsThrottled(string scope) =>
+        _attempts.TryGetValue(scope, out var s) && s.LockedUntil > DateTime.UtcNow;
+
+    public void RegisterAuthFailure(string scope) => RegisterFailure(scope);
+
+    public void ClearAuthFailures(string scope) => _attempts.TryRemove(scope, out _);
+
     public AuthService(KitchenDbContext db) => _db = db;
 
     public async Task<User?> ValidateCredentialsAsync(string emailOrUsername, string password)

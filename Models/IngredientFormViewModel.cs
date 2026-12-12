@@ -16,6 +16,7 @@ public class IngredientFormViewModel
     public string Name { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Please select a category.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Please select a category.")]
     [Display(Name = "Category")]
     public int CategoryId { get; set; }
 

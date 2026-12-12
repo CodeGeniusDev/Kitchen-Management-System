@@ -60,7 +60,10 @@ public class OrderService : IOrderService
                 Pending = g.Count(o => o.Status == OrderStatus.Pending),
                 Preparing = g.Count(o => o.Status == OrderStatus.Preparing),
                 Completed = g.Count(o => o.Status == OrderStatus.Completed),
-                Revenue = g.Where(o => o.Status != OrderStatus.Cancelled)
+                // Revenue = Completed ONLY (OrderMetrics); pipeline shown separately.
+                Revenue = g.Where(o => o.Status == OrderStatus.Completed)
+                           .Sum(o => (decimal?)o.TotalAmount) ?? 0m,
+                PipelineValue = g.Where(o => o.Status == OrderStatus.Pending || o.Status == OrderStatus.Preparing)
                            .Sum(o => (decimal?)o.TotalAmount) ?? 0m
             }).FirstOrDefaultAsync();
 
@@ -70,7 +73,8 @@ public class OrderService : IOrderService
             PendingCount = rows?.Pending ?? 0,
             PreparingCount = rows?.Preparing ?? 0,
             CompletedCount = rows?.Completed ?? 0,
-            Revenue = rows?.Revenue ?? 0m
+            Revenue = rows?.Revenue ?? 0m,
+            InPipelineValue = rows?.PipelineValue ?? 0m
         };
     }
 

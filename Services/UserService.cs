@@ -46,9 +46,10 @@ public class UserService : IUserService
 
     public async Task<(bool Ok, string? Error)> CreateAsync(UserFormModel model)
     {
+        var email = model.Email.Trim();
         if (await _db.Users.AnyAsync(u => u.Username == model.Username))
             return (false, "Username is already taken.");
-        if (await _db.Users.AnyAsync(u => u.Email == model.Email))
+        if (await _db.Users.AnyAsync(u => u.Email.ToLower() == email.ToLower()))
             return (false, "Email is already registered.");
         if (string.IsNullOrWhiteSpace(model.Password) || model.Password.Length < 8)
             return (false, "Password must be at least 8 characters.");
@@ -57,7 +58,7 @@ public class UserService : IUserService
         {
             FullName = model.FullName.Trim(),
             Username = model.Username.Trim(),
-            Email = model.Email.Trim(),
+            Email = email,
             Role = Enum.Parse<UserRole>(model.Role),
             IsActive = model.IsActive,
             PasswordHash = _auth.HashPassword(model.Password)
@@ -65,7 +66,6 @@ public class UserService : IUserService
 
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(user.Id);
         return (true, null);
     }
 
@@ -74,9 +74,10 @@ public class UserService : IUserService
         var user = await _db.Users.FindAsync(id);
         if (user == null) return (false, "User not found.");
 
+        var email = model.Email.Trim();
         if (await _db.Users.AnyAsync(u => u.Username == model.Username && u.Id != id))
             return (false, "Username is already taken.");
-        if (await _db.Users.AnyAsync(u => u.Email == model.Email && u.Id != id))
+        if (await _db.Users.AnyAsync(u => u.Id != id && u.Email.ToLower() == email.ToLower()))
             return (false, "Email is already registered.");
 
         var newRole = Enum.Parse<UserRole>(model.Role);
@@ -94,7 +95,7 @@ public class UserService : IUserService
 
         user.FullName = model.FullName.Trim();
         user.Username = model.Username.Trim();
-        user.Email = model.Email.Trim();
+        user.Email = email;
         user.Role = newRole;
         user.IsActive = newActive;
 
@@ -105,7 +106,6 @@ public class UserService : IUserService
         }
 
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(user.Id);
         return (true, null);
     }
 
@@ -125,18 +125,39 @@ public class UserService : IUserService
 
         user.IsActive = isActive;
         await _db.SaveChangesAsync();
-        UserSessionCache.Invalidate(user.Id);
+        return (true, null);
+    }
+
+    public async Task<(bool Ok, string? Error)> VerifyOwnCredentialAsync(int userId, string password)
+    {
+        var scope = $"owncred:{userId}";
+        if (_auth.IsThrottled(scope))
+            return (false, "Too many incorrect password attempts. Please wait a few minutes and try again.");
+
+        var user = await _db.Users.FindAsync(userId);
+        if (user == null) return (false, "User not found.");
+        if (!_auth.VerifyPassword(password, user.PasswordHash))
+        {
+            _auth.RegisterAuthFailure(scope);
+            return (false, "Current password is incorrect.");
+        }
+
+        _auth.ClearAuthFailures(scope);
         return (true, null);
     }
 
     public async Task<(bool Ok, string? Error)> ChangeOwnPasswordAsync(
         int userId, string currentPassword, string newPassword)
     {
+        var (credOk, credErr) = await VerifyOwnCredentialAsync(userId, currentPassword);
+        if (!credOk) return (false, credErr);
+
         var user = await _db.Users.FindAsync(userId);
         if (user == null) return (false, "User not found.");
-        if (!_auth.VerifyPassword(currentPassword, user.PasswordHash))
-            return (false, "Current password is incorrect.");
         if (newPassword.Length < 8) return (false, "New password must be at least 8 characters.");
+        // Same password rule as everywhere else: the new one must differ from the old.
+        if (_auth.VerifyPassword(newPassword, user.PasswordHash))
+            return (false, "New password must be different from your current password.");
 
         user.PasswordHash = _auth.HashPassword(newPassword);
         await _db.SaveChangesAsync();
@@ -147,10 +168,13 @@ public class UserService : IUserService
     {
         var user = await _db.Users.FindAsync(userId);
         if (user == null) return false;
-        if (await _db.Users.AnyAsync(u => u.Email == email && u.Id != userId)) return false;
+        var emailTrim = email.Trim();
+        // Case-insensitive uniqueness, same rule as user create/edit.
+        if (await _db.Users.AnyAsync(u => u.Id != userId && u.Email.ToLower() == emailTrim.ToLower()))
+            return false;
 
         user.FullName = fullName.Trim();
-        user.Email = email.Trim();
+        user.Email = emailTrim;
         await _db.SaveChangesAsync();
         return true;
     }

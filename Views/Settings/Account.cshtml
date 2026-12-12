@@ -1,0 +1,41 @@
+@model KitchenManagementSystem.Models.AccountInfoViewModel
+@{
+    ViewData["Title"] = "Account";
+}
+
+<div class="max-w-2xl mx-auto">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-ink">Settings</h1>
+        <p class="text-sm text-muted mt-1">Manage your account details and security.</p>
+    </div>
+
+    <partial name="_Tabs" />
+
+    <div class="bg-white border border-line rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold text-ink mb-1">Account Information</h2>
+        <p class="text-sm text-muted mb-5">Read-only details about your account.</p>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 max-w-lg">
+            <div>
+                <dt class="text-xs font-semibold uppercase" style="color:var(--muted);">Full Name</dt>
+                <dd class="text-sm text-ink mt-0.5">@Model.FullName</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-semibold uppercase" style="color:var(--muted);">Username</dt>
+                <dd class="text-sm text-ink mt-0.5">@Model.Username</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-semibold uppercase" style="color:var(--muted);">Email</dt>
+                <dd class="text-sm text-ink mt-0.5 break-all">@Model.Email</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-semibold uppercase" style="color:var(--muted);">Role</dt>
+                <dd class="text-sm text-ink mt-0.5">@Model.Role</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-semibold uppercase" style="color:var(--muted);">Member Since</dt>
+                <dd class="text-sm text-ink mt-0.5">@Model.CreatedAt.ToString("dd MMM yyyy")</dd>
+            </div>
+        </dl>
+    </div>
+</div>

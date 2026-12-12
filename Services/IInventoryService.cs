@@ -39,18 +39,6 @@ public class StockTransactionItem
     public DateTime CreatedAt { get; set; }
 }
 
-/// <summary>Admin consistency check row: stored stock vs transaction ledger.</summary>
-public class StockConsistencyItem
-{
-    public int IngredientId { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Unit { get; set; } = string.Empty;
-    public decimal StoredStock { get; set; }
-    public decimal LedgerStock { get; set; }
-    public decimal Difference => StoredStock - LedgerStock;
-    public bool Matches => Difference == 0m;
-}
-
 /// <summary>Result of a stock mutation.</summary>
 public record StockOpResult(bool Ok, string? Error = null, decimal NewStock = 0m);
 
@@ -68,7 +56,6 @@ public interface IInventoryService
         int? ingredientId, string? type, DateTime? dateFrom, DateTime? dateTo,
         string sort, int page, int pageSize);
     Task<List<StockTransactionItem>> GetIngredientHistoryAsync(int ingredientId, int take = 20);
-    Task<List<StockConsistencyItem>> GetConsistencyReportAsync();
     Task<decimal> GetStockAsync(int ingredientId);
 
     // ---- Writes (all go through the single transactional core) ----
@@ -86,8 +73,8 @@ public interface IInventoryService
 
     /// <summary>
     /// Generic stock movement inside a CALLER-OWNED transaction (e.g. order
-    /// deduction/restore). Sign follows the same rule as the consistency
-    /// check: Purchase/Adjustment = +qty, Sale/Wastage = -qty. Does NOT
+    /// deduction/restore). Sign rule: Purchase/Adjustment = +qty,
+    /// Sale/Wastage = -qty. Does NOT
     /// commit or roll back - the caller controls the transaction.
     /// </summary>
     Task<StockOpResult> StockMovementInTransactionAsync(int ingredientId, TransactionType type,
