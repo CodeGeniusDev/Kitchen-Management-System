@@ -45,9 +45,10 @@
             <label class="label">Status</label>
             <select name="status" class="select">
                 <option value="" selected="@(status == null)">All</option>
-                <option value="Ordered" selected="@(status == "Ordered")">Ordered</option>
-                <option value="Received" selected="@(status == "Received")">Received</option>
-                <option value="Cancelled" selected="@(status == "Cancelled")">Cancelled</option>
+                @foreach (var statusOption in Enum.GetValues<KitchenManagementSystem.Models.PurchaseStatus>())
+                {
+                    <option value="@statusOption" selected="@(status == statusOption.ToString())">@statusOption</option>
+                }
             </select>
         </div>
         <div class="flex-1 min-w-[160px]">

@@ -28,7 +28,7 @@
             <label class="label">Status</label>
             <select name="status" class="select">
                 <option value="" selected="@(f.Status == null)">All</option>
-                @foreach (var s in new[] { "Ordered", "Received", "Cancelled" })
+                @foreach (var s in Enum.GetValues<KitchenManagementSystem.Models.PurchaseStatus>().Select(x => x.ToString()))
                 {
                     <option value="@s" selected="@(f.Status == s)">@s</option>
                 }

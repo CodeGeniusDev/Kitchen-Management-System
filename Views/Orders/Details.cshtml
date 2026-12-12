@@ -16,7 +16,12 @@
     var canEdit = canManage && status == KitchenManagementSystem.Models.OrderStatus.Pending;
 
     // Status flow steps for the indicator
-    var steps = new[] { "Pending", "Preparing", "Completed" };
+    var steps = new[]
+    {
+        KitchenManagementSystem.Models.OrderStatus.Pending.ToString(),
+        KitchenManagementSystem.Models.OrderStatus.Preparing.ToString(),
+        KitchenManagementSystem.Models.OrderStatus.Completed.ToString()
+    };
     var stepIndex = status switch
     {
         KitchenManagementSystem.Models.OrderStatus.Pending => 0,
@@ -200,7 +205,7 @@ else
                     {
                         <form method="post" asp-action="Transition" asp-route-id="@o.Id">
                             @Html.AntiForgeryToken()
-                            <input type="hidden" name="target" value="Completed" />
+                            <input type="hidden" name="target" value="@KitchenManagementSystem.Models.OrderStatus.Completed" />
                             <button type="submit" class="btn btn-primary w-full">
                                 <i data-lucide="check-circle"></i> Mark Completed
                             </button>
@@ -265,9 +270,9 @@ else
         "<p class='text-sm mb-3' style='color:var(--muted)'>This will deduct the following ingredients from stock:</p>" +
         "<ul class='text-sm mb-3 list-disc pl-5' style='color:var(--ink)'>" + reqItems + "</ul>" +
         "<p class='text-xs mb-4' style='color:var(--muted)'>Transactions recorded with reference <code>ORD-" + o.Id + "</code>. If any ingredient is short, nothing changes.</p>" +
-        "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = "Preparing" }) + "' class='transition-form'>" +
+        "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = KitchenManagementSystem.Models.OrderStatus.Preparing.ToString() }) + "' class='transition-form'>" +
         antiForgeryToken +
-        "<input type='hidden' name='target' value='Preparing' />" +
+        "<input type='hidden' name='target' value='" + KitchenManagementSystem.Models.OrderStatus.Preparing + "' />" +
         "<div class='flex justify-end gap-2'>" +
         "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
         "<button type='submit' class='rounded-lg bg-success hover:opacity-90 text-white text-sm font-semibold px-4 py-2'>Start Preparing</button>" +
@@ -285,9 +290,9 @@ else
         : "This order has not deducted any stock yet. Cancelling only changes its status.";
     var cancelBody =
         "<p class='text-sm mb-4' style='color:var(--muted)'>" + cancelText + "</p>" +
-        "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = "Cancelled" }) + "' class='transition-form'>" +
+        "<form method='post' action='" + Url.Action("Transition", new { id = o.Id, target = KitchenManagementSystem.Models.OrderStatus.Cancelled.ToString() }) + "' class='transition-form'>" +
         antiForgeryToken +
-        "<input type='hidden' name='target' value='Cancelled' />" +
+        "<input type='hidden' name='target' value='" + KitchenManagementSystem.Models.OrderStatus.Cancelled + "' />" +
         "<div class='flex justify-end gap-2'>" +
         "<button type='button' class='rounded-lg border border-line text-sm font-semibold px-4 py-2' data-modal-close>Back</button>" +
         "<button type='submit' class='rounded-lg bg-danger hover:bg-red-700 text-white text-sm font-semibold px-4 py-2'>Cancel Order</button>" +
