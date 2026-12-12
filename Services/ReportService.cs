@@ -194,9 +194,9 @@ public class ReportService : IReportService
         var stats = await q.GroupBy(_ => 1).Select(g => new
         {
             Count = g.Count(),
-            Received = g.Where(x => x.Status == "Received").Sum(x => (decimal?)x.Total) ?? 0m,
-            Awaiting = g.Where(x => x.Status == "Ordered").Sum(x => (decimal?)x.Total) ?? 0m,
-            Cancelled = g.Count(x => x.Status == "Cancelled")
+            Received = g.Where(x => x.Status == PurchaseStatus.Received.ToString()).Sum(x => (decimal?)x.Total) ?? 0m,
+            Awaiting = g.Where(x => x.Status == PurchaseStatus.Ordered.ToString()).Sum(x => (decimal?)x.Total) ?? 0m,
+            Cancelled = g.Count(x => x.Status == PurchaseStatus.Cancelled.ToString())
         }).FirstOrDefaultAsync();
         report.PurchaseCount = stats?.Count ?? 0;
         report.ReceivedSpent = stats?.Received ?? 0m;
