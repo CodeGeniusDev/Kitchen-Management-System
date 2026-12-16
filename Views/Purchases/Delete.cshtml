@@ -44,7 +44,7 @@
     <div class="flex gap-2">
         @if (!blocked && canManage)
         {
-            <form method="post" asp-action="DeleteConfirmed" asp-route-id="@Model.Id">
+            <form method="post" asp-action="Delete" asp-route-id="@Model.Id">
                 @Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-sm" style="background:var(--danger);color:#fff;">
                     <i data-lucide="trash-2"></i> Yes, Delete Purchase
