@@ -1,0 +1,12 @@
+bin/
+obj/
+node_modules/
+.git/
+.vs/
+.vscode/
+*.sql.bak
+backup_*.sql
+AUDIT_REPORT.md
+appsettings.Development.json
+Dockerfile
+.dockerignore

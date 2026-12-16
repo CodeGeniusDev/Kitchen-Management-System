@@ -1,9 +1,24 @@
 using KitchenManagementSystem.Data;
 using KitchenManagementSystem.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Hosting platforms (e.g. Railway) tell the app which port to listen on via $PORT.
+var hostPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrEmpty(hostPort))
+    builder.WebHost.UseUrls($"http://0.0.0.0:{hostPort}");
+
+// Behind the platform's HTTPS proxy: trust X-Forwarded-* so the app knows the
+// original request was HTTPS (needed for Secure cookies and HTTPS redirection).
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.KnownNetworks.Clear();
+    o.KnownProxies.Clear();
+});
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -57,6 +72,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 // login page styling.
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();   // must be first in the pipeline
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
